@@ -14,16 +14,432 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      form_fields: {
+        Row: {
+          created_at: string
+          description: string | null
+          form_id: string
+          id: string
+          label: string
+          logic: Json
+          options: Json
+          placeholder: string | null
+          position: number
+          required: boolean
+          score_weights: Json
+          type: Database["public"]["Enums"]["field_type"]
+          validation: Json
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          form_id: string
+          id?: string
+          label?: string
+          logic?: Json
+          options?: Json
+          placeholder?: string | null
+          position?: number
+          required?: boolean
+          score_weights?: Json
+          type: Database["public"]["Enums"]["field_type"]
+          validation?: Json
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          form_id?: string
+          id?: string
+          label?: string
+          logic?: Json
+          options?: Json
+          placeholder?: string | null
+          position?: number
+          required?: boolean
+          score_weights?: Json
+          type?: Database["public"]["Enums"]["field_type"]
+          validation?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "form_fields_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "forms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      form_submissions: {
+        Row: {
+          completed_at: string
+          form_id: string
+          id: string
+          metadata: Json
+          score: number
+        }
+        Insert: {
+          completed_at?: string
+          form_id: string
+          id?: string
+          metadata?: Json
+          score?: number
+        }
+        Update: {
+          completed_at?: string
+          form_id?: string
+          id?: string
+          metadata?: Json
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "form_submissions_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "forms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      forms: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          owner_id: string
+          settings: Json
+          slug: string
+          status: Database["public"]["Enums"]["form_status"]
+          submissions_count: number
+          theme: Json
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          owner_id: string
+          settings?: Json
+          slug: string
+          status?: Database["public"]["Enums"]["form_status"]
+          submissions_count?: number
+          theme?: Json
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          owner_id?: string
+          settings?: Json
+          slug?: string
+          status?: Database["public"]["Enums"]["form_status"]
+          submissions_count?: number
+          theme?: Json
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      lead_activities: {
+        Row: {
+          content: string | null
+          created_at: string
+          id: string
+          lead_id: string
+          type: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          lead_id: string
+          type: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_activities_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads: {
+        Row: {
+          created_at: string
+          email: string | null
+          form_id: string | null
+          id: string
+          name: string | null
+          notes: string | null
+          owner_id: string
+          phone: string | null
+          score: number
+          stage: Database["public"]["Enums"]["lead_stage"]
+          submission_id: string | null
+          tags: string[]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          form_id?: string | null
+          id?: string
+          name?: string | null
+          notes?: string | null
+          owner_id: string
+          phone?: string | null
+          score?: number
+          stage?: Database["public"]["Enums"]["lead_stage"]
+          submission_id?: string | null
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          form_id?: string | null
+          id?: string
+          name?: string | null
+          notes?: string | null
+          owner_id?: string
+          phone?: string | null
+          score?: number
+          stage?: Database["public"]["Enums"]["lead_stage"]
+          submission_id?: string | null
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leads_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "forms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "form_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          company: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          full_name?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          company?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      submission_answers: {
+        Row: {
+          created_at: string
+          field_id: string
+          id: string
+          submission_id: string
+          value: Json
+        }
+        Insert: {
+          created_at?: string
+          field_id: string
+          id?: string
+          submission_id: string
+          value?: Json
+        }
+        Update: {
+          created_at?: string
+          field_id?: string
+          id?: string
+          submission_id?: string
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_answers_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "form_fields"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_answers_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "form_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      webhook_deliveries: {
+        Row: {
+          attempted_at: string
+          id: string
+          payload: Json | null
+          response: string | null
+          status: number | null
+          webhook_id: string
+        }
+        Insert: {
+          attempted_at?: string
+          id?: string
+          payload?: Json | null
+          response?: string | null
+          status?: number | null
+          webhook_id: string
+        }
+        Update: {
+          attempted_at?: string
+          id?: string
+          payload?: Json | null
+          response?: string | null
+          status?: number | null
+          webhook_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_deliveries_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "webhooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      webhooks: {
+        Row: {
+          active: boolean
+          created_at: string
+          events: string[]
+          form_id: string
+          id: string
+          secret: string
+          url: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          events?: string[]
+          form_id: string
+          id?: string
+          secret?: string
+          url: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          events?: string[]
+          form_id?: string
+          id?: string
+          secret?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhooks_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "forms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "member"
+      field_type:
+        | "welcome"
+        | "thank_you"
+        | "section"
+        | "short_text"
+        | "long_text"
+        | "email"
+        | "phone"
+        | "number"
+        | "multiple_choice"
+        | "checkboxes"
+        | "dropdown"
+        | "yes_no"
+        | "date"
+        | "file_upload"
+        | "rating"
+        | "nps"
+        | "scale"
+      form_status: "draft" | "published" | "archived"
+      lead_stage:
+        | "new"
+        | "contacted"
+        | "qualified"
+        | "proposal"
+        | "won"
+        | "lost"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +566,29 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "member"],
+      field_type: [
+        "welcome",
+        "thank_you",
+        "section",
+        "short_text",
+        "long_text",
+        "email",
+        "phone",
+        "number",
+        "multiple_choice",
+        "checkboxes",
+        "dropdown",
+        "yes_no",
+        "date",
+        "file_upload",
+        "rating",
+        "nps",
+        "scale",
+      ],
+      form_status: ["draft", "published", "archived"],
+      lead_stage: ["new", "contacted", "qualified", "proposal", "won", "lost"],
+    },
   },
 } as const
