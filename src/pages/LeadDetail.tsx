@@ -1,0 +1,168 @@
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { AppLayout } from "@/components/AppLayout";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, Mail, Phone, Calendar, Plus, X } from "lucide-react";
+import { STAGES, scoreColor, scoreLabel } from "@/lib/forms";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+const LeadDetail = () => {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const [lead, setLead] = useState<any>(null);
+  const [answers, setAnswers] = useState<any[]>([]);
+  const [activities, setActivities] = useState<any[]>([]);
+  const [tagInput, setTagInput] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const load = async () => {
+    const { data: l } = await supabase.from("leads").select("*").eq("id", id).single();
+    if (!l) return;
+    setLead(l); setNotes(l.notes || "");
+    const [{ data: a }, { data: act }] = await Promise.all([
+      l.submission_id ? supabase.from("submission_answers").select("*, form_fields(label, type)").eq("submission_id", l.submission_id) : Promise.resolve({ data: [] }),
+      supabase.from("lead_activities").select("*").eq("lead_id", id).order("created_at", { ascending: false }),
+    ]);
+    setAnswers(a || []); setActivities(act || []);
+  };
+  useEffect(() => { if (user && id) load(); }, [id, user]);
+
+  const updateLead = async (patch: any) => {
+    setLead({ ...lead, ...patch });
+    await supabase.from("leads").update(patch).eq("id", id);
+  };
+
+  const setStage = async (stage: string) => {
+    await updateLead({ stage });
+    await supabase.from("lead_activities").insert({ lead_id: id, type: "stage_changed", content: `Movido para ${STAGES.find((s) => s.value === stage)?.label}` });
+    load();
+  };
+
+  const addTag = async () => {
+    const t = tagInput.trim();
+    if (!t) return;
+    const next = [...new Set([...(lead.tags || []), t])];
+    await updateLead({ tags: next });
+    setTagInput("");
+  };
+  const removeTag = async (t: string) => updateLead({ tags: (lead.tags || []).filter((x: string) => x !== t) });
+
+  const saveNotes = async () => {
+    await updateLead({ notes });
+    toast.success("Notas salvas");
+  };
+
+  const formatAnswer = (val: any) => {
+    if (val == null) return "—";
+    if (Array.isArray(val)) return val.join(", ");
+    if (typeof val === "object") return val.name || JSON.stringify(val);
+    return String(val);
+  };
+
+  if (!lead) return <AppLayout><div className="container py-12">Carregando...</div></AppLayout>;
+
+  return (
+    <AppLayout>
+      <div className="container max-w-5xl py-8">
+        <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/leads"><ArrowLeft className="h-4 w-4 mr-1.5" />Voltar</Link></Button>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Header + answers */}
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="p-6">
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div>
+                  <h1 className="font-display text-3xl mb-1">{lead.name || "Sem nome"}</h1>
+                  <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                    {lead.email && <a href={`mailto:${lead.email}`} className="flex items-center gap-1.5 hover:text-primary"><Mail className="h-3.5 w-3.5" />{lead.email}</a>}
+                    {lead.phone && <a href={`tel:${lead.phone}`} className="flex items-center gap-1.5 hover:text-primary"><Phone className="h-3.5 w-3.5" />{lead.phone}</a>}
+                    <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />{new Date(lead.created_at).toLocaleString("pt-BR")}</span>
+                  </div>
+                </div>
+                <span className={cn("px-3 py-1.5 rounded-lg text-sm font-medium border", scoreColor(lead.score))}>
+                  {lead.score} pts · {scoreLabel(lead.score)}
+                </span>
+              </div>
+            </Card>
+
+            <Card className="p-6">
+              <h3 className="font-semibold mb-4">Respostas do formulário</h3>
+              {answers.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Sem respostas registradas.</p>
+              ) : (
+                <div className="space-y-4">
+                  {answers.map((a: any) => (
+                    <div key={a.id}>
+                      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">{a.form_fields?.label || "Pergunta"}</p>
+                      <p className="text-sm">{formatAnswer(a.value)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card className="p-6">
+              <h3 className="font-semibold mb-3">Anotações internas</h3>
+              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Escreva notas sobre este lead..." className="min-h-[100px] mb-2" />
+              <Button onClick={saveNotes} size="sm">Salvar notas</Button>
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            <Card className="p-5">
+              <h3 className="font-semibold mb-3">Estágio do funil</h3>
+              <Select value={lead.stage} onValueChange={setStage}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {STAGES.map((s) => (
+                    <SelectItem key={s.value} value={s.value}>
+                      <div className="flex items-center gap-2"><span className={cn("h-2 w-2 rounded-full", s.color)} />{s.label}</div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Card>
+
+            <Card className="p-5">
+              <h3 className="font-semibold mb-3">Tags</h3>
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {(lead.tags || []).map((t: string) => (
+                  <Badge key={t} variant="secondary" className="gap-1">{t}<button onClick={() => removeTag(t)}><X className="h-3 w-3" /></button></Badge>
+                ))}
+                {(!lead.tags || lead.tags.length === 0) && <span className="text-xs text-muted-foreground">Sem tags</span>}
+              </div>
+              <div className="flex gap-1.5">
+                <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTag()} placeholder="Nova tag" className="h-8 text-xs" />
+                <Button size="sm" variant="outline" onClick={addTag} className="h-8"><Plus className="h-3 w-3" /></Button>
+              </div>
+            </Card>
+
+            <Card className="p-5">
+              <h3 className="font-semibold mb-3">Atividade</h3>
+              <div className="space-y-3">
+                {activities.length === 0 && <p className="text-xs text-muted-foreground">Sem atividades ainda.</p>}
+                {activities.map((a) => (
+                  <div key={a.id} className="text-xs">
+                    <p>{a.content}</p>
+                    <p className="text-muted-foreground mt-0.5">{new Date(a.created_at).toLocaleString("pt-BR")}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  );
+};
+
+export default LeadDetail;
