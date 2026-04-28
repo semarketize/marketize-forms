@@ -1,0 +1,180 @@
+export type FieldType =
+  | "welcome" | "thank_you" | "section"
+  | "short_text" | "long_text" | "email" | "phone" | "number"
+  | "multiple_choice" | "checkboxes" | "dropdown" | "yes_no"
+  | "date" | "file_upload" | "rating" | "nps" | "scale";
+
+export interface FieldOption {
+  id: string;
+  label: string;
+  value: string;
+}
+
+export interface FieldLogicRule {
+  id: string;
+  operator: "equals" | "not_equals" | "contains" | "greater_than" | "less_than";
+  value: string;
+  action: "jump_to" | "skip" | "end";
+  targetFieldId?: string;
+}
+
+export interface FormField {
+  id: string;
+  form_id: string;
+  position: number;
+  type: FieldType;
+  label: string;
+  description: string | null;
+  placeholder: string | null;
+  required: boolean;
+  options: FieldOption[];
+  logic: FieldLogicRule[];
+  score_weights: Record<string, number>;
+  validation: Record<string, any>;
+  created_at?: string;
+}
+
+export const FIELD_LIBRARY: { type: FieldType; label: string; icon: string; group: string }[] = [
+  { type: "welcome", label: "Tela de boas-vindas", icon: "Sparkles", group: "Estrutura" },
+  { type: "section", label: "Quebra de seção", icon: "Minus", group: "Estrutura" },
+  { type: "thank_you", label: "Tela de agradecimento", icon: "CheckCircle2", group: "Estrutura" },
+
+  { type: "short_text", label: "Texto curto", icon: "Type", group: "Básicos" },
+  { type: "long_text", label: "Texto longo", icon: "AlignLeft", group: "Básicos" },
+  { type: "email", label: "Email", icon: "Mail", group: "Básicos" },
+  { type: "phone", label: "Telefone", icon: "Phone", group: "Básicos" },
+  { type: "number", label: "Número", icon: "Hash", group: "Básicos" },
+
+  { type: "multiple_choice", label: "Múltipla escolha", icon: "CircleDot", group: "Escolha" },
+  { type: "checkboxes", label: "Caixas de seleção", icon: "CheckSquare", group: "Escolha" },
+  { type: "dropdown", label: "Lista suspensa", icon: "ChevronDown", group: "Escolha" },
+  { type: "yes_no", label: "Sim ou Não", icon: "ToggleLeft", group: "Escolha" },
+
+  { type: "date", label: "Data", icon: "Calendar", group: "Avançados" },
+  { type: "file_upload", label: "Upload de arquivo", icon: "Upload", group: "Avançados" },
+  { type: "rating", label: "Avaliação (estrelas)", icon: "Star", group: "Avançados" },
+  { type: "nps", label: "NPS (0–10)", icon: "Gauge", group: "Avançados" },
+  { type: "scale", label: "Escala linear", icon: "BarChart3", group: "Avançados" },
+];
+
+export const FIELD_LABELS: Record<FieldType, string> = Object.fromEntries(
+  FIELD_LIBRARY.map((f) => [f.type, f.label])
+) as Record<FieldType, string>;
+
+export const HAS_OPTIONS: FieldType[] = ["multiple_choice", "checkboxes", "dropdown"];
+export const SCOREABLE: FieldType[] = ["multiple_choice", "checkboxes", "dropdown", "yes_no", "rating", "nps", "scale"];
+
+export const STAGES = [
+  { value: "new", label: "Novo", color: "bg-blue-500" },
+  { value: "contacted", label: "Contatado", color: "bg-violet-500" },
+  { value: "qualified", label: "Qualificado", color: "bg-amber-500" },
+  { value: "proposal", label: "Proposta", color: "bg-orange-500" },
+  { value: "won", label: "Ganho", color: "bg-emerald-500" },
+  { value: "lost", label: "Perdido", color: "bg-rose-500" },
+] as const;
+
+export function defaultFieldValues(type: FieldType): Partial<FormField> {
+  const base = { required: false, options: [], logic: [], score_weights: {}, validation: {}, description: null, placeholder: null };
+  switch (type) {
+    case "welcome":
+      return { ...base, label: "Bem-vindo!", description: "Clique em começar para responder" };
+    case "thank_you":
+      return { ...base, label: "Obrigado pela resposta!", description: "Em breve entraremos em contato" };
+    case "section":
+      return { ...base, label: "Nova seção" };
+    case "multiple_choice":
+    case "dropdown":
+      return { ...base, label: "Escolha uma opção", options: [
+        { id: crypto.randomUUID(), label: "Opção 1", value: "opcao_1" },
+        { id: crypto.randomUUID(), label: "Opção 2", value: "opcao_2" },
+      ]};
+    case "checkboxes":
+      return { ...base, label: "Selecione todas que se aplicam", options: [
+        { id: crypto.randomUUID(), label: "Opção 1", value: "opcao_1" },
+        { id: crypto.randomUUID(), label: "Opção 2", value: "opcao_2" },
+      ]};
+    case "yes_no":
+      return { ...base, label: "Sim ou não?" };
+    case "rating":
+      return { ...base, label: "Como você avalia?", validation: { max: 5 } };
+    case "nps":
+      return { ...base, label: "De 0 a 10, quanto você recomendaria?" };
+    case "scale":
+      return { ...base, label: "Escolha um valor", validation: { min: 1, max: 10 } };
+    case "email":
+      return { ...base, label: "Qual é o seu email?", placeholder: "voce@empresa.com", required: true };
+    case "phone":
+      return { ...base, label: "Qual é o seu telefone?", placeholder: "(11) 99999-9999" };
+    case "short_text":
+      return { ...base, label: "Qual é o seu nome?" };
+    case "long_text":
+      return { ...base, label: "Conte-nos mais", placeholder: "Digite aqui..." };
+    case "number":
+      return { ...base, label: "Informe um número" };
+    case "date":
+      return { ...base, label: "Selecione uma data" };
+    case "file_upload":
+      return { ...base, label: "Anexe um arquivo" };
+    default:
+      return { ...base, label: "Pergunta" };
+  }
+}
+
+// Compute lead score from answers
+export function computeScore(fields: FormField[], answers: Record<string, any>): number {
+  let total = 0;
+  for (const field of fields) {
+    const ans = answers[field.id];
+    const weights = field.score_weights || {};
+    if (ans == null) continue;
+    if (Array.isArray(ans)) {
+      for (const v of ans) total += Number(weights[v] || 0);
+    } else if (typeof ans === "number") {
+      total += Number(weights[String(ans)] || 0);
+    } else {
+      total += Number(weights[String(ans)] || 0);
+    }
+  }
+  return Math.max(0, Math.min(100, Math.round(total)));
+}
+
+// Find next visible field index based on logic
+export function nextFieldIndex(fields: FormField[], currentIdx: number, answers: Record<string, any>): number {
+  const current = fields[currentIdx];
+  if (!current) return currentIdx + 1;
+  const ans = answers[current.id];
+  for (const rule of current.logic || []) {
+    const match = evaluateRule(rule, ans);
+    if (match && rule.action === "jump_to" && rule.targetFieldId) {
+      const idx = fields.findIndex((f) => f.id === rule.targetFieldId);
+      if (idx > -1) return idx;
+    }
+    if (match && rule.action === "end") return fields.length;
+  }
+  return currentIdx + 1;
+}
+
+function evaluateRule(rule: FieldLogicRule, answer: any): boolean {
+  if (answer == null) return false;
+  const aStr = Array.isArray(answer) ? answer.join(",") : String(answer);
+  const v = rule.value;
+  switch (rule.operator) {
+    case "equals": return aStr === v;
+    case "not_equals": return aStr !== v;
+    case "contains": return aStr.toLowerCase().includes(v.toLowerCase());
+    case "greater_than": return Number(answer) > Number(v);
+    case "less_than": return Number(answer) < Number(v);
+  }
+}
+
+export function scoreColor(score: number) {
+  if (score >= 70) return "bg-emerald-500/15 text-emerald-700 border-emerald-500/30";
+  if (score >= 40) return "bg-amber-500/15 text-amber-700 border-amber-500/30";
+  return "bg-slate-500/15 text-slate-600 border-slate-500/30";
+}
+
+export function scoreLabel(score: number) {
+  if (score >= 70) return "Quente";
+  if (score >= 40) return "Morno";
+  return "Frio";
+}
