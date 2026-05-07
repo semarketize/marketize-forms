@@ -46,13 +46,13 @@ const Landing = () => {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 animate-slide-up" style={{ animationDelay: "200ms" }}>
             <Button asChild size="lg" className="h-12 px-6 text-base shadow-glow">
-              <Link to="/auth">Comece grátis <ArrowRight className="ml-2 h-4 w-4" /></Link>
+              <Link to="/auth">Acessar plataforma <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="h-12 px-6 text-base">
               <a href="#features">Ver recursos</a>
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground mt-6">Sem cartão de crédito • Configuração em 2 minutos</p>
+          <p className="text-xs text-muted-foreground mt-6">Acesso restrito • Apenas usuários autorizados</p>
         </div>
       </section>
 
