@@ -26,10 +26,11 @@ const Leads = () => {
   const [stageFilter, setStageFilter] = useState("all");
 
   const load = async () => {
+    if (!user) return;
     setLoading(true);
     const [{ data: l }, { data: f }] = await Promise.all([
-      supabase.from("leads").select("*").order("created_at", { ascending: false }),
-      supabase.from("forms").select("id, title"),
+      supabase.from("leads").select("*").eq("owner_id", user.id).order("created_at", { ascending: false }),
+      supabase.from("forms").select("id, title").eq("owner_id", user.id),
     ]);
     setLeads(l || []); setForms(f || []); setLoading(false);
   };
