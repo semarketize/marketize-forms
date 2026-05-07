@@ -201,6 +201,23 @@ const FormEditor = () => {
         </div>
       )}
 
+      {tab === "design" && (
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-[380px_1fr] overflow-hidden">
+          <aside className="border-r border-border bg-card overflow-y-auto">
+            <DesignPanel
+              theme={normalizeTheme(form.theme)}
+              onChange={async (newTheme) => {
+                setForm({ ...form, theme: newTheme });
+                await supabase.from("forms").update({ theme: newTheme as any }).eq("id", form.id);
+              }}
+            />
+          </aside>
+          <main className="bg-muted/30 p-6 overflow-hidden">
+            <LivePreview slug={form.slug} theme={normalizeTheme(form.theme)} className="h-full" />
+          </main>
+        </div>
+      )}
+
       {tab === "share" && <ShareTab form={form} />}
       {tab === "settings" && <SettingsTab form={form} updateForm={updateForm} onSave={saveForm} saving={saving} />}
     </div>
