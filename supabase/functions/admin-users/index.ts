@@ -1,0 +1,145 @@
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+  const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
+
+  const userClient = createClient(SUPABASE_URL, ANON, {
+    global: { headers: { Authorization: authHeader } },
+  });
+  const token = authHeader.replace("Bearer ", "");
+  const { data: claimsData, error: claimsErr } = await userClient.auth.getClaims(token);
+  if (claimsErr || !claimsData?.claims) return json({ error: "Unauthorized" }, 401);
+  const callerId = claimsData.claims.sub as string;
+
+  const admin = createClient(SUPABASE_URL, SERVICE);
+
+  // Verify caller is super_admin
+  const { data: roleRow } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", callerId)
+    .eq("role", "super_admin")
+    .maybeSingle();
+  if (!roleRow) return json({ error: "Forbidden" }, 403);
+
+  const url = new URL(req.url);
+  // path like /admin-users or /admin-users/<id>
+  const parts = url.pathname.split("/").filter(Boolean);
+  const targetId = parts.length > 1 ? parts[parts.length - 1] : null;
+  const isCollection = !targetId || targetId === "admin-users";
+
+  try {
+    if (req.method === "GET" && isCollection) {
+      const { data: usersList, error } = await admin.auth.admin.listUsers({ perPage: 200 });
+      if (error) throw error;
+      const ids = usersList.users.map((u) => u.id);
+      const [{ data: profiles }, { data: rolesData }] = await Promise.all([
+        admin.from("profiles").select("id, full_name, company").in("id", ids),
+        admin.from("user_roles").select("user_id, role").in("user_id", ids),
+      ]);
+      const profileMap = new Map((profiles ?? []).map((p: any) => [p.id, p]));
+      const rolesMap = new Map<string, string[]>();
+      (rolesData ?? []).forEach((r: any) => {
+        const arr = rolesMap.get(r.user_id) ?? [];
+        arr.push(r.role);
+        rolesMap.set(r.user_id, arr);
+      });
+      const result = usersList.users.map((u) => ({
+        id: u.id,
+        email: u.email,
+        created_at: u.created_at,
+        last_sign_in_at: u.last_sign_in_at,
+        full_name: profileMap.get(u.id)?.full_name ?? null,
+        company: profileMap.get(u.id)?.company ?? null,
+        roles: rolesMap.get(u.id) ?? ["member"],
+      }));
+      return json({ users: result });
+    }
+
+    if (req.method === "POST" && isCollection) {
+      const body = await req.json();
+      const { email, password, full_name, role } = body ?? {};
+      if (!email || !password) return json({ error: "email and password required" }, 400);
+      const { data: created, error } = await admin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: full_name ?? "" },
+      });
+      if (error) throw error;
+      const newId = created.user!.id;
+      // Trigger handle_new_user already inserts member role + profile.
+      if (role && role !== "member") {
+        await admin.from("user_roles").insert({ user_id: newId, role });
+      }
+      if (full_name) {
+        await admin.from("profiles").update({ full_name }).eq("id", newId);
+      }
+      return json({ id: newId });
+    }
+
+    if (!targetId || isCollection) return json({ error: "Not found" }, 404);
+
+    if (req.method === "PATCH") {
+      const body = await req.json();
+      const { password, role, full_name } = body ?? {};
+      if (password) {
+        const { error } = await admin.auth.admin.updateUserById(targetId, { password });
+        if (error) throw error;
+      }
+      if (full_name !== undefined) {
+        await admin.from("profiles").update({ full_name }).eq("id", targetId);
+      }
+      if (role) {
+        // Don't touch super_admin rows
+        const { data: existing } = await admin
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", targetId);
+        const hasSuper = (existing ?? []).some((r: any) => r.role === "super_admin");
+        if (hasSuper) return json({ error: "Cannot modify super admin" }, 400);
+        await admin.from("user_roles").delete().eq("user_id", targetId);
+        await admin.from("user_roles").insert({ user_id: targetId, role });
+      }
+      return json({ ok: true });
+    }
+
+    if (req.method === "DELETE") {
+      if (targetId === callerId) return json({ error: "Cannot delete yourself" }, 400);
+      const { data: existing } = await admin
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", targetId);
+      const hasSuper = (existing ?? []).some((r: any) => r.role === "super_admin");
+      if (hasSuper) return json({ error: "Cannot delete super admin" }, 400);
+      const { error } = await admin.auth.admin.deleteUser(targetId);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    return json({ error: "Method not allowed" }, 405);
+  } catch (e: any) {
+    console.error("admin-users error:", e);
+    return json({ error: e.message ?? "Internal error" }, 500);
+  }
+});
