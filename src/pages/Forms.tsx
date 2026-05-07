@@ -16,8 +16,9 @@ const Forms = () => {
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
+    if (!user) return;
     setLoading(true);
-    const { data } = await supabase.from("forms").select("*").order("updated_at", { ascending: false });
+    const { data } = await supabase.from("forms").select("*").eq("owner_id", user.id).order("updated_at", { ascending: false });
     setForms(data || []);
     setLoading(false);
   };

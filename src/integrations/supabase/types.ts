@@ -440,6 +440,42 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_form: {
+        Args: { _slug: string }
+        Returns: {
+          description: string
+          id: string
+          settings: Json
+          slug: string
+          status: Database["public"]["Enums"]["form_status"]
+          theme: Json
+          title: string
+        }[]
+      }
+      get_public_form_fields: {
+        Args: { _form_id: string }
+        Returns: {
+          created_at: string
+          description: string | null
+          form_id: string
+          id: string
+          label: string
+          logic: Json
+          options: Json
+          placeholder: string | null
+          position: number
+          required: boolean
+          score_weights: Json
+          type: Database["public"]["Enums"]["field_type"]
+          validation: Json
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "form_fields"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

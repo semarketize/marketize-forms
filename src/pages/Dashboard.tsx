@@ -17,10 +17,10 @@ const Dashboard = () => {
     if (!user) return;
     (async () => {
       const [{ count: formsCount }, { count: leadsCount }, { data: forms }, { data: leads }] = await Promise.all([
-        supabase.from("forms").select("*", { count: "exact", head: true }),
-        supabase.from("leads").select("*", { count: "exact", head: true }),
-        supabase.from("forms").select("id, title, status, submissions_count, updated_at").order("updated_at", { ascending: false }).limit(5),
-        supabase.from("leads").select("id, name, email, score, stage, created_at").order("created_at", { ascending: false }).limit(5),
+        supabase.from("forms").select("*", { count: "exact", head: true }).eq("owner_id", user.id),
+        supabase.from("leads").select("*", { count: "exact", head: true }).eq("owner_id", user.id),
+        supabase.from("forms").select("id, title, status, submissions_count, updated_at").eq("owner_id", user.id).order("updated_at", { ascending: false }).limit(5),
+        supabase.from("leads").select("id, name, email, score, stage, created_at").eq("owner_id", user.id).order("created_at", { ascending: false }).limit(5),
       ]);
       const totalSubs = (forms || []).reduce((acc, f) => acc + (f.submissions_count || 0), 0);
       setStats({ forms: formsCount || 0, leads: leadsCount || 0, submissions: totalSubs });

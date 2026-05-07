@@ -25,10 +25,11 @@ const FormPublic = ({ embed = false }: Props) => {
   useEffect(() => {
     if (!slug) return;
     (async () => {
-      const { data: f } = await supabase.from("forms").select("*").eq("slug", slug).eq("status", "published").maybeSingle();
-      if (!f) { setLoading(false); return; }
-      setForm(f);
-      const { data: fs } = await supabase.from("form_fields").select("*").eq("form_id", f.id).order("position");
+      const { data: f } = await supabase.rpc("get_public_form", { _slug: slug });
+      const formRow = Array.isArray(f) ? f[0] : f;
+      if (!formRow) { setLoading(false); return; }
+      setForm(formRow);
+      const { data: fs } = await supabase.rpc("get_public_form_fields", { _form_id: formRow.id });
       setFields((fs || []) as any);
       setLoading(false);
     })();
