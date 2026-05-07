@@ -130,6 +130,7 @@ const FormEditor = () => {
           <Tabs value={tab} onValueChange={setTab}>
             <TabsList>
               <TabsTrigger value="build">Construir</TabsTrigger>
+              <TabsTrigger value="design">Design</TabsTrigger>
               <TabsTrigger value="share">Compartilhar</TabsTrigger>
               <TabsTrigger value="settings">Ajustes</TabsTrigger>
             </TabsList>
