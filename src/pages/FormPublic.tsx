@@ -171,46 +171,127 @@ const FormPublic = ({ embed = false }: Props) => {
 
   const back = () => { if (idx > 0) setIdx(idx - 1); setError(null); };
 
+  // Build background style
+  const bg = theme.background;
+  const fieldImage = (current as any).validation?.image;
+  const useFieldBg = fieldImage?.layout === "background" && fieldImage?.url;
+  const bgStyle: React.CSSProperties = useFieldBg
+    ? { backgroundImage: `url(${fieldImage.url})`, backgroundSize: "cover", backgroundPosition: "center" }
+    : bg.type === "gradient" && bg.gradient
+    ? { background: `linear-gradient(${bg.gradient.angle}deg, hsl(${bg.gradient.from}), hsl(${bg.gradient.to}))` }
+    : bg.type === "image" && bg.image
+    ? { backgroundImage: `url(${bg.image.url})`, backgroundSize: "cover", backgroundPosition: "center" }
+    : { background: `hsl(${bg.color || "0 0% 100%"})` };
+
+  const overlayPct = useFieldBg ? 35 : (bg.type === "image" ? bg.image?.overlay ?? 0 : 0);
+  const blurPx = bg.type === "image" && !useFieldBg ? bg.image?.blur ?? 0 : 0;
+
+  const fontSize = { sm: "14px", md: "16px", lg: "18px", xl: "20px" }[theme.text.size];
+  const radius = RADIUS_MAP[theme.button.radius];
+
+  const buttonClass = cn(
+    "h-12 px-6 text-base font-medium inline-flex items-center justify-center gap-2 transition-all hover:opacity-90",
+    theme.button.style === "outline" && "border-2 bg-transparent",
+    theme.button.style === "soft" && "border-0",
+  );
+  const buttonStyle: React.CSSProperties =
+    theme.button.style === "solid"
+      ? { background: `hsl(${theme.primary})`, color: "white", borderRadius: radius }
+      : theme.button.style === "outline"
+      ? { borderColor: `hsl(${theme.primary})`, color: `hsl(${theme.primary})`, borderRadius: radius }
+      : { background: `hsl(${theme.primary} / 0.15)`, color: `hsl(${theme.primary})`, borderRadius: radius };
+
+  const sideImage = fieldImage?.url && (fieldImage.layout === "left" || fieldImage.layout === "right");
+  const topImage = fieldImage?.url && fieldImage.layout === "top";
+
   return (
-    <div className={cn("min-h-screen flex flex-col", !embed && "bg-background")}>
-      {form.settings?.showProgress !== false && (
-        <div className="h-1 bg-muted">
-          <motion.div className="h-full bg-primary" initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.3 }} />
+    <div
+      className={cn("min-h-screen flex flex-col relative", embed && "min-h-full")}
+      style={{
+        ...bgStyle,
+        color: `hsl(${theme.text.color})`,
+        fontFamily: `"${theme.font.body}", system-ui, sans-serif`,
+        fontSize,
+      }}
+    >
+      {/* Background blur layer */}
+      {blurPx > 0 && (
+        <div className="absolute inset-0 pointer-events-none" style={{ backdropFilter: `blur(${blurPx}px)`, WebkitBackdropFilter: `blur(${blurPx}px)` }} />
+      )}
+      {/* Overlay */}
+      {overlayPct > 0 && (
+        <div className="absolute inset-0 pointer-events-none" style={{ background: `rgba(0,0,0,${overlayPct / 100})` }} />
+      )}
+
+      {/* Logo */}
+      {theme.logo?.url && (
+        <div
+          className={cn(
+            "absolute top-6 z-10",
+            theme.logo.position === "top-left" && "left-6",
+            theme.logo.position === "top-center" && "left-1/2 -translate-x-1/2",
+            theme.logo.position === "top-right" && "right-6",
+          )}
+        >
+          <img src={theme.logo.url} alt="" style={{ height: theme.logo.size }} />
         </div>
       )}
-      <div className="flex-1 flex items-center justify-center px-6 py-12">
+
+      {form.settings?.showProgress !== false && (
+        <div className="h-1 bg-black/10 relative z-10">
+          <motion.div className="h-full" style={{ background: `hsl(${theme.primary})` }} initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.3 }} />
+        </div>
+      )}
+
+      <div className={cn("flex-1 flex items-center justify-center px-6 py-12 relative z-10", theme.logo && "pt-20")}>
         <AnimatePresence mode="wait">
-          <motion.div key={current.id}
+          <motion.div
+            key={current.id}
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
-            className="w-full max-w-2xl">
-            <FieldRenderer field={current} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} />
-            {error && <p className="text-sm text-destructive mt-3 flex items-center gap-1.5"><AlertCircle className="h-4 w-4" />{error}</p>}
-            <div className="mt-8 flex items-center gap-3">
-              <Button onClick={next} disabled={submitting} size="lg" className="h-12 px-6 text-base shadow-glow">
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (
-                  <>
-                    {current.type === "welcome" ? "Começar" : isLast ? "Enviar" : "OK"}
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </>
+            className={cn(
+              "w-full",
+              sideImage ? "max-w-5xl grid md:grid-cols-2 gap-10 items-center" : "max-w-2xl",
+              fieldImage?.layout === "left" && "md:[&>*:first-child]:order-last",
+            )}
+          >
+            {sideImage && fieldImage.layout === "left" && (
+              <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
+            )}
+            <div>
+              {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
+              <FieldRenderer field={current} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} headingFont={theme.font.heading} primary={theme.primary} />
+              {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
+              <div className="mt-8 flex items-center gap-3">
+                <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle}>
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (
+                    <>
+                      {current.type === "welcome" ? "Começar" : isLast ? "Enviar" : "OK"}
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
+                </button>
+                {!["welcome"].includes(current.type) && (
+                  <span className="text-xs opacity-60">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
                 )}
-              </Button>
-              {!["welcome"].includes(current.type) && (
-                <span className="text-xs text-muted-foreground">pressione <kbd className="px-1.5 py-0.5 rounded border border-border bg-muted text-[10px]">Enter ↵</kbd></span>
-              )}
+              </div>
             </div>
+            {sideImage && fieldImage.layout === "right" && (
+              <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
-      {!embed && (
-        <footer className="py-4 text-center">
-          <p className="text-xs text-muted-foreground">Feito com <span className="font-medium">Marketize Forms</span></p>
+
+      {!embed && !theme.branding.hideMarketize && (
+        <footer className="py-4 text-center relative z-10">
+          <p className="text-xs opacity-60">Feito com <span className="font-medium">Marketize Forms</span></p>
         </footer>
       )}
-      {idx > 0 && (
-        <div className="fixed bottom-6 right-6 flex flex-col gap-1">
+      {idx > 0 && !isPreview && (
+        <div className="fixed bottom-6 right-6 flex flex-col gap-1 z-20">
           <Button variant="secondary" size="icon" onClick={back} className="h-9 w-9 rounded-full"><ArrowDown className="h-4 w-4 rotate-180" /></Button>
         </div>
       )}
