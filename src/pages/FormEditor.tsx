@@ -18,7 +18,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 } from "lucide-react";
-import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE } from "@/lib/forms";
+import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, normalizeTheme } from "@/lib/forms";
+import { DesignPanel } from "@/components/form-design/DesignPanel";
+import { LivePreview } from "@/components/form-design/LivePreview";
+import { ImageUploader } from "@/components/form-design/ImageUploader";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 };
@@ -127,6 +130,7 @@ const FormEditor = () => {
           <Tabs value={tab} onValueChange={setTab}>
             <TabsList>
               <TabsTrigger value="build">Construir</TabsTrigger>
+              <TabsTrigger value="design">Design</TabsTrigger>
               <TabsTrigger value="share">Compartilhar</TabsTrigger>
               <TabsTrigger value="settings">Ajustes</TabsTrigger>
             </TabsList>
@@ -194,6 +198,23 @@ const FormEditor = () => {
               <div className="p-6 text-center text-sm text-muted-foreground">Selecione um campo para editar</div>
             )}
           </aside>
+        </div>
+      )}
+
+      {tab === "design" && (
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-[380px_1fr] overflow-hidden">
+          <aside className="border-r border-border bg-card overflow-y-auto">
+            <DesignPanel
+              theme={normalizeTheme(form.theme)}
+              onChange={async (newTheme) => {
+                setForm({ ...form, theme: newTheme });
+                await supabase.from("forms").update({ theme: newTheme as any }).eq("id", form.id);
+              }}
+            />
+          </aside>
+          <main className="bg-muted/30 p-6 overflow-hidden">
+            <LivePreview slug={form.slug} theme={normalizeTheme(form.theme)} className="h-full" />
+          </main>
         </div>
       )}
 
@@ -303,6 +324,50 @@ const FieldProperties = ({ field, fields, onChange }: { field: FormField; fields
             </div>
             <p className="text-xs text-muted-foreground mb-3">Pontos atribuídos a cada resposta (0–100 total)</p>
             <ScoreEditor field={field} onUpdate={updateScore} />
+          </div>
+        </div>
+      )}
+
+      {!["welcome", "thank_you", "section"].includes(field.type) && (
+        <div>
+          <Separator />
+          <div className="pt-4 space-y-3">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Mídia da pergunta</Label>
+            <ImageUploader
+              value={(field.validation as any)?.image?.url}
+              onChange={(url) =>
+                onChange({
+                  validation: {
+                    ...(field.validation || {}),
+                    image: url
+                      ? { url, layout: (field.validation as any)?.image?.layout || "right" }
+                      : undefined,
+                  } as any,
+                })
+              }
+              label="Adicionar imagem"
+            />
+            {(field.validation as any)?.image?.url && (
+              <Select
+                value={(field.validation as any).image.layout}
+                onValueChange={(v) =>
+                  onChange({
+                    validation: {
+                      ...(field.validation || {}),
+                      image: { ...(field.validation as any).image, layout: v },
+                    } as any,
+                  })
+                }
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="right">À direita</SelectItem>
+                  <SelectItem value="left">À esquerda</SelectItem>
+                  <SelectItem value="top">Acima</SelectItem>
+                  <SelectItem value="background">Fundo da tela</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </div>
       )}
