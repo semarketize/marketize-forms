@@ -34,6 +34,65 @@ export interface FormField {
   created_at?: string;
 }
 
+// ----- Theme types -----
+export type LayoutMode = "centered" | "split-left" | "split-right" | "fullscreen-bg";
+export type ButtonStyle = "solid" | "outline" | "soft";
+export type ButtonRadius = "none" | "sm" | "md" | "lg" | "full";
+export type LogoPosition = "top-left" | "top-center" | "top-right";
+
+export interface Theme {
+  preset?: string;
+  primary: string; // HSL "243 82% 62%"
+  background: {
+    type: "color" | "gradient" | "image";
+    color?: string;
+    gradient?: { from: string; to: string; angle: number };
+    image?: { url: string; blur: number; overlay: number; position: "cover" | "contain" };
+  };
+  text: { color: string; size: "sm" | "md" | "lg" | "xl" };
+  font: { heading: string; body: string };
+  button: { style: ButtonStyle; radius: ButtonRadius; color?: string };
+  layout: LayoutMode;
+  logo?: { url: string; position: LogoPosition; size: number };
+  branding: { hideMarketize: boolean };
+}
+
+export const DEFAULT_THEME: Theme = {
+  primary: "243 82% 62%",
+  background: { type: "color", color: "0 0% 100%" },
+  text: { color: "222 47% 11%", size: "md" },
+  font: { heading: "Plus Jakarta Sans", body: "Inter" },
+  button: { style: "solid", radius: "lg" },
+  layout: "centered",
+  branding: { hideMarketize: false },
+};
+
+export function normalizeTheme(raw: any): Theme {
+  if (!raw) return DEFAULT_THEME;
+  return {
+    preset: raw.preset,
+    primary: raw.primary || DEFAULT_THEME.primary,
+    background:
+      raw.background && typeof raw.background === "object"
+        ? { ...DEFAULT_THEME.background, ...raw.background }
+        : { type: "color", color: raw.background || DEFAULT_THEME.background.color },
+    text: { ...DEFAULT_THEME.text, ...(raw.text || {}) },
+    font: { ...DEFAULT_THEME.font, ...(raw.font || {}) },
+    button: { ...DEFAULT_THEME.button, ...(raw.button || {}) },
+    layout: raw.layout || DEFAULT_THEME.layout,
+    logo: raw.logo,
+    branding: { ...DEFAULT_THEME.branding, ...(raw.branding || {}) },
+  };
+}
+
+export const RADIUS_MAP: Record<ButtonRadius, string> = {
+  none: "0px",
+  sm: "4px",
+  md: "8px",
+  lg: "12px",
+  full: "9999px",
+};
+
 export const FIELD_LIBRARY: { type: FieldType; label: string; icon: string; group: string }[] = [
   { type: "welcome", label: "Tela de boas-vindas", icon: "Sparkles", group: "Estrutura" },
   { type: "section", label: "Quebra de seção", icon: "Minus", group: "Estrutura" },
