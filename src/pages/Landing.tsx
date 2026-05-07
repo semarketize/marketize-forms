@@ -22,10 +22,7 @@ const Landing = () => {
             {user ? (
               <Button asChild><Link to="/dashboard">Ir para o app</Link></Button>
             ) : (
-              <>
-                <Button asChild variant="ghost"><Link to="/auth">Entrar</Link></Button>
-                <Button asChild><Link to="/auth">Começar grátis</Link></Button>
-              </>
+              <Button asChild><Link to="/auth">Entrar</Link></Button>
             )}
           </div>
         </div>
@@ -49,13 +46,13 @@ const Landing = () => {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 animate-slide-up" style={{ animationDelay: "200ms" }}>
             <Button asChild size="lg" className="h-12 px-6 text-base shadow-glow">
-              <Link to="/auth">Comece grátis <ArrowRight className="ml-2 h-4 w-4" /></Link>
+              <Link to="/auth">Acessar plataforma <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="h-12 px-6 text-base">
               <a href="#features">Ver recursos</a>
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground mt-6">Sem cartão de crédito • Configuração em 2 minutos</p>
+          <p className="text-xs text-muted-foreground mt-6">Acesso restrito • Apenas usuários autorizados</p>
         </div>
       </section>
 
@@ -88,10 +85,10 @@ const Landing = () => {
       {/* CTA */}
       <section className="container py-24">
         <div className="rounded-3xl bg-gradient-hero p-12 md:p-16 text-center text-primary-foreground shadow-glow">
-          <h2 className="font-display text-4xl md:text-5xl mb-4">Pronto para captar mais leads?</h2>
-          <p className="text-lg opacity-90 mb-8 max-w-xl mx-auto">Crie seu primeiro formulário em menos de 2 minutos. É grátis para começar.</p>
+          <h2 className="font-display text-4xl md:text-5xl mb-4">Já tem acesso?</h2>
+          <p className="text-lg opacity-90 mb-8 max-w-xl mx-auto">Entre com suas credenciais e gerencie seus formulários e leads.</p>
           <Button asChild size="lg" variant="secondary" className="h-12 px-6 text-base">
-            <Link to="/auth">Criar conta grátis <ArrowRight className="ml-2 h-4 w-4" /></Link>
+            <Link to="/auth">Acessar plataforma <ArrowRight className="ml-2 h-4 w-4" /></Link>
           </Button>
         </div>
       </section>
