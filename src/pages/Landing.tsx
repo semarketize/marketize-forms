@@ -22,10 +22,7 @@ const Landing = () => {
             {user ? (
               <Button asChild><Link to="/dashboard">Ir para o app</Link></Button>
             ) : (
-              <>
-                <Button asChild variant="ghost"><Link to="/auth">Entrar</Link></Button>
-                <Button asChild><Link to="/auth">Começar grátis</Link></Button>
-              </>
+              <Button asChild><Link to="/auth">Entrar</Link></Button>
             )}
           </div>
         </div>
