@@ -14,6 +14,7 @@ interface Props { embed?: boolean }
 
 const FormPublic = ({ embed = false }: Props) => {
   const { slug } = useParams();
+  const [searchParams] = useSearchParams();
   const [form, setForm] = useState<any>(null);
   const [fields, setFields] = useState<FormField[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,6 +23,13 @@ const FormPublic = ({ embed = false }: Props) => {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const previewTheme = useMemo(() => {
+    const raw = searchParams.get("t");
+    if (!raw) return null;
+    try { return normalizeTheme(JSON.parse(raw)); } catch { return null; }
+  }, [searchParams]);
+  const isPreview = searchParams.get("preview") === "1";
 
   useEffect(() => {
     if (!slug) return;
@@ -36,12 +44,27 @@ const FormPublic = ({ embed = false }: Props) => {
     })();
   }, [slug]);
 
-  // Apply theme color
+  const theme: Theme = useMemo(
+    () => previewTheme || normalizeTheme(form?.theme),
+    [form, previewTheme]
+  );
+
+  // Load Google Fonts dynamically
   useEffect(() => {
-    if (form?.theme?.primary) {
-      document.documentElement.style.setProperty("--primary", form.theme.primary);
+    const fams = [theme.font.heading, theme.font.body]
+      .filter((f) => FONTS.some((x) => x.value === f))
+      .map((f) => f.replace(/ /g, "+") + ":wght@400;500;600;700");
+    if (fams.length === 0) return;
+    const id = "form-fonts";
+    let link = document.getElementById(id) as HTMLLinkElement;
+    if (!link) {
+      link = document.createElement("link");
+      link.id = id;
+      link.rel = "stylesheet";
+      document.head.appendChild(link);
     }
-  }, [form]);
+    link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f}`).join("&")}&display=swap`;
+  }, [theme.font.heading, theme.font.body]);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   if (!form) return (
