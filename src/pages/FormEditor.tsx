@@ -18,7 +18,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 } from "lucide-react";
-import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE } from "@/lib/forms";
+import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, normalizeTheme } from "@/lib/forms";
+import { DesignPanel } from "@/components/form-design/DesignPanel";
+import { LivePreview } from "@/components/form-design/LivePreview";
+import { ImageUploader } from "@/components/form-design/ImageUploader";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 };
