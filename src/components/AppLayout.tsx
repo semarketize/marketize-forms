@@ -17,6 +17,10 @@ const baseItems = [
 export const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const { isSuperAdmin } = useRole();
+  const items = isSuperAdmin
+    ? [...baseItems, { to: "/admin", icon: Shield, label: "Admin" }]
+    : baseItems;
 
   const handleSignOut = async () => {
     await signOut();
