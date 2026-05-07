@@ -331,6 +331,50 @@ const FieldProperties = ({ field, fields, onChange }: { field: FormField; fields
       {!["welcome", "thank_you", "section"].includes(field.type) && (
         <div>
           <Separator />
+          <div className="pt-4 space-y-3">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Mídia da pergunta</Label>
+            <ImageUploader
+              value={(field.validation as any)?.image?.url}
+              onChange={(url) =>
+                onChange({
+                  validation: {
+                    ...(field.validation || {}),
+                    image: url
+                      ? { url, layout: (field.validation as any)?.image?.layout || "right" }
+                      : undefined,
+                  } as any,
+                })
+              }
+              label="Adicionar imagem"
+            />
+            {(field.validation as any)?.image?.url && (
+              <Select
+                value={(field.validation as any).image.layout}
+                onValueChange={(v) =>
+                  onChange({
+                    validation: {
+                      ...(field.validation || {}),
+                      image: { ...(field.validation as any).image, layout: v },
+                    } as any,
+                  })
+                }
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="right">À direita</SelectItem>
+                  <SelectItem value="left">À esquerda</SelectItem>
+                  <SelectItem value="top">Acima</SelectItem>
+                  <SelectItem value="background">Fundo da tela</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!["welcome", "thank_you", "section"].includes(field.type) && (
+        <div>
+          <Separator />
           <div className="pt-4">
             <Label className="text-xs uppercase tracking-wide text-muted-foreground mb-2 block">Lógica condicional</Label>
             <LogicEditor field={field} fields={fields} onChange={(logic) => onChange({ logic })} />
