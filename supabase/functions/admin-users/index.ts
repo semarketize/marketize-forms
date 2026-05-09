@@ -45,8 +45,12 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   // path like /admin-users or /admin-users/<id>
   const parts = url.pathname.split("/").filter(Boolean);
-  const targetId = parts.length > 1 ? parts[parts.length - 1] : null;
-  const isCollection = !targetId || targetId === "admin-users";
+  const last = parts.length > 1 ? parts[parts.length - 1] : null;
+  // 🔒 Identidade alvo deve ser UUID — bloqueia path traversal / fuzzing
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const targetId = last && UUID_RE.test(last) ? last : null;
+  const isCollection = !last || last === "admin-users";
+  if (!isCollection && !targetId) return json({ error: "invalid user id" }, 400);
 
   try {
     if (req.method === "GET" && isCollection) {
