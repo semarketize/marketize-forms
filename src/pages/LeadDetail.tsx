@@ -24,7 +24,11 @@ const LeadDetail = () => {
   const [notes, setNotes] = useState("");
 
   const load = async () => {
-    const { data: l } = await supabase.from("leads").select("*").eq("id", id).single();
+    if (!user || !id) return;
+    // 🔒 Defesa em profundidade — RLS já bloqueia, mas filtramos por owner_id
+    // explicitamente para impedir IDOR mesmo se uma policy for relaxada no futuro.
+    const { data: l } = await supabase
+      .from("leads").select("*").eq("id", id).eq("owner_id", user.id).maybeSingle();
     if (!l) return;
     setLead(l); setNotes(l.notes || "");
     const [{ data: a }, { data: act }] = await Promise.all([
@@ -36,8 +40,10 @@ const LeadDetail = () => {
   useEffect(() => { if (user && id) load(); }, [id, user]);
 
   const updateLead = async (patch: any) => {
+    if (!user) return;
     setLead({ ...lead, ...patch });
-    await supabase.from("leads").update(patch).eq("id", id);
+    // 🔒 Defesa em profundidade no UPDATE
+    await supabase.from("leads").update(patch).eq("id", id).eq("owner_id", user.id);
   };
 
   const setStage = async (stage: string) => {
