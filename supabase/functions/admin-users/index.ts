@@ -33,6 +33,18 @@ Deno.serve(async (req) => {
 
   const admin = createClient(SUPABASE_URL, SERVICE);
 
+  // 🔒 Rate limit por user (60/min) e por IP (120/min)
+  const xff = req.headers.get("x-forwarded-for") || "";
+  const ip = (xff.split(",")[0]?.trim() || req.headers.get("cf-connecting-ip") || "unknown").slice(0, 64);
+  const { data: rlUser } = await admin.rpc("check_rate_limit", {
+    _key: `admin-users:user:${callerId}`, _max: 60, _window_seconds: 60,
+  });
+  if (rlUser === false) return json({ error: "rate_limit_exceeded" }, 429);
+  const { data: rlIp } = await admin.rpc("check_rate_limit", {
+    _key: `admin-users:ip:${ip}`, _max: 120, _window_seconds: 60,
+  });
+  if (rlIp === false) return json({ error: "rate_limit_exceeded" }, 429);
+
   // Verify caller is super_admin
   const { data: roleRow } = await admin
     .from("user_roles")

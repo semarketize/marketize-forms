@@ -302,6 +302,27 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limits: {
+        Row: {
+          count: number
+          key: string
+          updated_at: string
+          window_start: string
+        }
+        Insert: {
+          count?: number
+          key: string
+          updated_at?: string
+          window_start?: string
+        }
+        Update: {
+          count?: number
+          key?: string
+          updated_at?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       submission_answers: {
         Row: {
           created_at: string
@@ -440,6 +461,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_rate_limit: {
+        Args: { _key: string; _max: number; _window_seconds: number }
+        Returns: boolean
+      }
       get_public_form: {
         Args: { _slug: string }
         Returns: {
@@ -485,17 +510,30 @@ export type Database = {
       }
       is_safe_external_url: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
-      submit_public_form: {
-        Args: {
-          _answers: Json
-          _email?: string
-          _form_id: string
-          _name?: string
-          _phone?: string
-          _user_agent?: string
-        }
-        Returns: string
-      }
+      submit_public_form:
+        | {
+            Args: {
+              _answers: Json
+              _email?: string
+              _form_id: string
+              _name?: string
+              _phone?: string
+              _user_agent?: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _answers: Json
+              _client_ip?: string
+              _email?: string
+              _form_id: string
+              _name?: string
+              _phone?: string
+              _user_agent?: string
+            }
+            Returns: string
+          }
     }
     Enums: {
       app_role: "admin" | "member" | "super_admin"

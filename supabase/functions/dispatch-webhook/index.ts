@@ -37,7 +37,15 @@ function isSafeWebhookUrl(raw: string): boolean {
   ];
   return !blocked.some((re) => re.test(h));
 }
+
+const json = (b: any, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+function clientIp(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for") || "";
+  const ip = xff.split(",")[0]?.trim() || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "unknown";
+  return ip.slice(0, 64);
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -53,6 +61,17 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+
+    // 🔒 Rate limit por IP: 30 dispatches/minuto e por submission: 3/hora
+    const ip = clientIp(req);
+    const { data: ipOk } = await supabase.rpc("check_rate_limit", {
+      _key: `dispatch:ip:${ip}`, _max: 30, _window_seconds: 60,
+    });
+    if (ipOk === false) return json({ error: "rate_limit_exceeded" }, 429);
+    const { data: subOk } = await supabase.rpc("check_rate_limit", {
+      _key: `dispatch:sub:${submission_id}`, _max: 3, _window_seconds: 3600,
+    });
+    if (subOk === false) return json({ error: "rate_limit_exceeded" }, 429);
 
     // 🔒 Re-busca dados autoritativos do DB (Lei 1 — nunca confiar no cliente)
     const { data: sub } = await supabase
