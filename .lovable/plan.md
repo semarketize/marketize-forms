@@ -1,129 +1,87 @@
 ## Objetivo
 
-Dar ao usuário **liberdade de customização visual estilo Typeform** para cada formulário: temas com cores e tipografia, fundos (sólido, gradiente, imagem com overlay), logo da marca, imagens por pergunta, layout (centrado, split, fundo de tela), botões e presets prontos. Tudo com **preview ao vivo** dentro do editor.
+Garantir que nenhum arquivo `.env`, chave privada, certificado ou credencial seja enviado ao GitHub via sync automático do Lovable — nem agora, nem por engano no futuro.
 
----
+## Estado atual
 
-## 1. Modelo de dados (theme estendido)
+- O `.gitignore` já contém `.env`, `.env.*` e exceção para `.env.example` (adicionado na auditoria anterior).
+- Existe um arquivo `.env` no projeto, mas ele é gerado automaticamente pelo Lovable Cloud e contém **apenas** valores públicos (`VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` — a publishable/anon key é segura para ficar no client por design da Supabase). Mesmo assim, vamos tratá-lo como sensível por princípio.
+- Segredos reais (service role key, LOVABLE_API_KEY, etc.) **não vivem em arquivo** — ficam no cofre do Lovable Cloud e são injetados em runtime nas edge functions. Esses não correm risco.
 
-Estender o objeto `forms.theme` (jsonb, sem migração de schema) para suportar:
+## O que será feito
 
-```ts
-theme: {
-  preset?: string,                       // id de preset aplicado
-  primary: string,                       // HSL "243 82% 62%"
-  background: { 
-    type: "color" | "gradient" | "image",
-    color?: string,                       // HSL
-    gradient?: { from: string; to: string; angle: number },
-    image?: { url: string; blur: number; overlay: number; position: "cover"|"contain" }
-  },
-  text: { color: string; size: "sm"|"md"|"lg"|"xl" },
-  font: { heading: string; body: string }, // Inter, Plus Jakarta, Playfair, JetBrains Mono…
-  button: { 
-    style: "solid"|"outline"|"soft", 
-    radius: "none"|"sm"|"md"|"lg"|"full",
-    color?: string                        // override da primary
-  },
-  layout: "centered" | "split-left" | "split-right" | "fullscreen-bg",
-  logo?: { url: string; position: "top-left"|"top-center"|"top-right"; size: number },
-  branding: { hideMarketize: boolean },   // remover footer
-}
-```
+### 1. Expandir o `.gitignore` com todos os padrões comuns de segredo
 
-Adicionar a cada `form_fields.validation` (jsonb, sem migração):
-- `image?: { url: string; layout: "left"|"right"|"top"|"background" }` — imagem da pergunta estilo Typeform.
-
-## 2. Storage para assets de tema
-
-Criar bucket **público** `form-assets` com RLS:
-- `INSERT`/`UPDATE`/`DELETE`: dono do formulário (path `{user_id}/...`).
-- `SELECT`: público (leitura aberta para servir nas páginas públicas).
-
-Componente `<ImageUploader />` reutilizável que usa `supabase.storage.from("form-assets")`.
-
-## 3. Nova aba "Design" no editor
-
-Adicionar uma quarta aba ao topo do `FormEditor`:
+Acrescentar à seção já existente:
 
 ```
-[ Construir | Design | Compartilhar | Ajustes ]
+# Env files — todos os formatos comuns
+.env
+.env.*
+.env.local
+.env.development
+.env.production
+.env.test
+*.env
+!.env.example
+!.env.sample
+
+# Chaves privadas e certificados
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+id_rsa
+id_ed25519
+*.asc
+
+# Arquivos de credencial
+credentials.json
+credentials.yml
+credentials.yaml
+secrets.json
+secrets.yml
+secrets.yaml
+service-account*.json
+gcp-key*.json
+aws-credentials
+.aws/
+.gcloud/
+
+# Tokens / configs locais sensíveis
+.npmrc.local
+.netrc
+.pgpass
+.htpasswd
+auth.json
+
+# Supabase CLI local (mantém migrations versionadas)
+supabase/.temp/
+supabase/.branches/
 ```
 
-A aba **Design** abre um layout 2 colunas:
+### 2. Documentar o status do `.env` atual
 
-- **Esquerda (380px)**: painel de customização com seções accordion:
-  1. **Presets** — 8 temas prontos (Clean, Midnight, Sunset, Ocean, Forest, Mono, Pastel, Brand) aplicáveis em 1 clique.
-  2. **Cores** — color pickers para `primary`, `text`, `background.color` (com mode color/gradient/imagem).
-  3. **Plano de fundo** — abas Cor / Gradiente / Imagem. Em imagem: upload + slider de blur + slider de overlay escuro.
-  4. **Tipografia** — selects para fonte de título e corpo (carregadas via Google Fonts on-demand), tamanho base.
-  5. **Botões** — estilo (sólido/outline/soft), arredondamento.
-  6. **Layout** — centered / split-left / split-right / fullscreen-bg (preview de cada um).
-  7. **Logo** — upload + posição + tamanho.
-  8. **Marca** — switch "Ocultar 'Feito com Marketize Forms'".
+Como o `.env` atual contém apenas valores públicos do Supabase (URL + anon key), ele **não representa risco** mesmo se já estiver no histórico do GitHub. Vou adicionar um comentário no topo do `.gitignore` explicando isso, e instruções caso o usuário queira purgar o arquivo do histórico.
 
-- **Direita (flex)**: **preview ao vivo em iframe** do `/embed/{slug}?preview=1`. Atualiza a cada mudança via postMessage (sem recarregar) ou a cada save.
+### 3. (Opcional) Criar `.env.example`
 
-## 4. Imagem por pergunta
+Arquivo de referência para quem clonar o repo, listando os nomes das variáveis sem valores reais. Isso fica versionado e serve como documentação.
 
-Na aba Construir → painel direito (FieldProperties), adicionar seção "Mídia":
-- Upload de imagem para o campo
-- Select de layout: Esquerda / Direita / Topo / Fundo da tela
-- Botão remover
+## Detalhes técnicos
 
-## 5. Renderização (FormPublic)
+- A sincronização Lovable ↔ GitHub respeita `.gitignore`, então a partir do próximo push o `.env` não será mais propagado.
+- Se o `.env` já está em commits anteriores no GitHub, ele só pode ser removido do **histórico** via `git filter-repo` ou `git rm --cached .env` seguido de commit — operações que precisam ser feitas manualmente pelo usuário no clone local (Lovable não executa comandos git stateful). Como o conteúdo é público (anon key), isso é opcional.
+- Segredos de runtime (SUPABASE_SERVICE_ROLE_KEY, LOVABLE_API_KEY, etc.) continuam no cofre do Lovable Cloud — nunca tocam o repo.
 
-Refatorar `FormPublic.tsx` para aplicar o tema:
-- Aplicar `font-family` via `<style>` injetado e `<link>` para Google Fonts.
-- Wrapper raiz recebe estilos de fundo (cor / `background-image` com gradient / imagem + overlay + blur via filter).
-- Cores via CSS variables: `--primary`, `--foreground`, `--background-on-image`.
-- Layout split: grid 2 colunas (texto + imagem do campo), fullscreen-bg: imagem do campo cobre toda a tela com pergunta em card.
-- Botão usa variantes do tema (`rounded-full`, etc).
-- Logo no canto configurado.
-- Footer "Feito com Marketize Forms" condicional.
+## Arquivos afetados
 
-## 6. Defaults & migração soft
+- `.gitignore` — expandido (patch)
+- `.env.example` — novo (opcional)
 
-Não há migração SQL — `theme` continua jsonb. Adicionar normalizador em `src/lib/forms.ts`:
+## Não será feito
 
-```ts
-export function normalizeTheme(raw: any): Theme { /* aplica defaults */ }
-```
-
-Todos os pontos de leitura (FormPublic, preview, editor) chamam `normalizeTheme(form.theme)` para garantir compatibilidade com formulários antigos.
-
-## 7. Presets
-
-Arquivo `src/lib/themePresets.ts` com 8 presets nomeados (cada um define cores, fonte, fundo, botão, layout). Aplicar substitui o `theme` inteiro mantendo `logo` e imagens já enviadas.
-
----
-
-## Arquivos a criar/editar
-
-```text
-Novos:
-  src/lib/themePresets.ts
-  src/components/form-design/DesignPanel.tsx
-  src/components/form-design/BackgroundEditor.tsx
-  src/components/form-design/ColorPicker.tsx
-  src/components/form-design/FontPicker.tsx
-  src/components/form-design/PresetGrid.tsx
-  src/components/form-design/LivePreview.tsx        (iframe)
-  src/components/form-design/ImageUploader.tsx
-  
-Editar:
-  src/lib/forms.ts                                  (Theme type + normalizeTheme)
-  src/pages/FormEditor.tsx                          (aba Design + Mídia em FieldProperties)
-  src/pages/FormPublic.tsx                          (renderização temada + layouts)
-  
-Migração:
-  + storage bucket form-assets (público) + RLS por owner
-```
-
----
-
-## Perguntas
-
-1. **Fontes**: incluir só um set fixo de ~10 fontes do Google Fonts (Inter, Plus Jakarta, Playfair, DM Serif, Space Grotesk, JetBrains Mono, Manrope, Lora, Poppins, Raleway), ou quer um seletor mais aberto?
-2. **Branding "Feito com Marketize"**: liberar ocultar para todos os usuários, ou só super admin?
-3. **Biblioteca de imagens de fundo**: quer que eu inclua uma galeria de ~20 imagens prontas (gradients/abstratos) além do upload, estilo Typeform?
+- Remover `.env` do histórico do Git (requer ação manual do usuário no terminal local).
+- Mover segredos — eles já estão corretamente no cofre, não no código.
