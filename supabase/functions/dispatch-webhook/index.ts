@@ -1,12 +1,15 @@
-// Edge function: dispatch webhooks for a form submission
-// Sends signed payloads to all active webhooks for the form.
+// Edge function: dispatch webhooks for a form submission.
+// 🔒 SEGURANÇA [VULN-3]: NÃO confia em payload do cliente.
+// Recebe apenas { submission_id } e re-busca tudo do banco usando service role.
+// Sem isso, qualquer um podia disparar webhooks com dados arbitrários assinados
+// com o secret real (Webhook Spoofing / Integrity Failure - CWE-345).
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// HMAC-SHA256 sign
 async function sign(payload: string, secret: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -16,59 +19,81 @@ async function sign(payload: string, secret: string): Promise<string> {
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    const body = await req.json();
-    const { form_id, submission_id, answers, score, name, email, phone } = body;
-    if (!form_id || !submission_id) {
-      return new Response(JSON.stringify({ error: "form_id and submission_id required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const body = await req.json().catch(() => ({}));
+    const submission_id = typeof body?.submission_id === "string" ? body.submission_id : null;
+    // 🔒 Validação estrita de input (Lei 2 — schema restrito)
+    if (!submission_id || !/^[0-9a-f-]{36}$/i.test(submission_id)) {
+      return json({ error: "invalid_submission_id" }, 400);
     }
 
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const headers = { "apikey": SERVICE_KEY, "Authorization": `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" };
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
 
-    // Fetch active webhooks for the form
-    const hooksRes = await fetch(`${SUPABASE_URL}/rest/v1/webhooks?form_id=eq.${form_id}&active=eq.true&select=*`, { headers });
-    const hooks = await hooksRes.json();
+    // 🔒 Re-busca dados autoritativos do DB (Lei 1 — nunca confiar no cliente)
+    const { data: sub } = await supabase
+      .from("form_submissions")
+      .select("id, form_id, score, completed_at")
+      .eq("id", submission_id)
+      .maybeSingle();
+    if (!sub) return json({ error: "submission_not_found" }, 404);
+
+    const [{ data: lead }, { data: ans }, { data: hooks }] = await Promise.all([
+      supabase.from("leads").select("name, email, phone").eq("submission_id", sub.id).maybeSingle(),
+      supabase.from("submission_answers").select("field_id, value").eq("submission_id", sub.id),
+      supabase.from("webhooks").select("id, url, secret").eq("form_id", sub.form_id).eq("active", true),
+    ]);
+
+    const answers: Record<string, unknown> = {};
+    for (const a of ans ?? []) answers[(a as any).field_id] = (a as any).value;
 
     const payload = {
       event: "submission.created",
-      form_id, submission_id, score,
-      lead: { name, email, phone },
+      form_id: sub.form_id,
+      submission_id: sub.id,
+      score: sub.score ?? 0,
+      lead: { name: lead?.name ?? null, email: lead?.email ?? null, phone: lead?.phone ?? null },
       answers,
       timestamp: new Date().toISOString(),
     };
     const payloadStr = JSON.stringify(payload);
 
-    const results = await Promise.allSettled(hooks.map(async (h: any) => {
+    const results = await Promise.allSettled((hooks ?? []).map(async (h: any) => {
       const signature = await sign(payloadStr, h.secret);
       try {
         const res = await fetch(h.url, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Marketize-Signature": `sha256=${signature}`, "X-Marketize-Event": "submission.created" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-Marketize-Signature": `sha256=${signature}`,
+            "X-Marketize-Event": "submission.created",
+          },
           body: payloadStr,
         });
         const text = await res.text();
-        await fetch(`${SUPABASE_URL}/rest/v1/webhook_deliveries`, {
-          method: "POST", headers,
-          body: JSON.stringify({ webhook_id: h.id, status: res.status, payload, response: text.slice(0, 1000) }),
+        await supabase.from("webhook_deliveries").insert({
+          webhook_id: h.id, status: res.status, payload, response: text.slice(0, 1000),
         });
         return { id: h.id, status: res.status };
       } catch (e: any) {
-        await fetch(`${SUPABASE_URL}/rest/v1/webhook_deliveries`, {
-          method: "POST", headers,
-          body: JSON.stringify({ webhook_id: h.id, status: 0, payload, response: String(e.message || e).slice(0, 1000) }),
+        await supabase.from("webhook_deliveries").insert({
+          webhook_id: h.id, status: 0, payload, response: String(e?.message ?? e).slice(0, 1000),
         });
-        return { id: h.id, error: String(e) };
+        return { id: h.id, error: "delivery_failed" };
       }
     }));
 
-    return new Response(JSON.stringify({ dispatched: results.length, results: results.map((r) => r.status === "fulfilled" ? r.value : r.reason) }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json({ dispatched: results.length });
   } catch (e: any) {
-    return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // 🔒 Lei 14 — não vazar stack/trace ao cliente
+    console.error("dispatch-webhook error:", e);
+    return json({ error: "internal_error" }, 500);
   }
 });
