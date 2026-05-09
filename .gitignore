@@ -1,3 +1,11 @@
+# ============================================================
+# SEGURANÇA: Nunca versionar segredos.
+# O .env atual do Lovable Cloud contém apenas valores públicos
+# (VITE_SUPABASE_URL + anon key — seguros por design), mas
+# tratamos por princípio. Segredos reais (service role, API keys)
+# vivem no cofre do Lovable Cloud, nunca em arquivos.
+# ============================================================
+
 # Logs
 logs
 *.log
@@ -23,7 +31,48 @@ dist-ssr
 *.sln
 *.sw?
 
-# Env files (Lovable Cloud injeta automaticamente; nunca versionar segredos)
+# ---- Env files (todos os formatos comuns) ----
 .env
 .env.*
+.env.local
+.env.development
+.env.production
+.env.test
+*.env
 !.env.example
+!.env.sample
+
+# ---- Chaves privadas e certificados ----
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+id_rsa
+id_ed25519
+*.asc
+
+# ---- Arquivos de credencial ----
+credentials.json
+credentials.yml
+credentials.yaml
+secrets.json
+secrets.yml
+secrets.yaml
+service-account*.json
+gcp-key*.json
+aws-credentials
+.aws/
+.gcloud/
+
+# ---- Tokens / configs locais sensíveis ----
+.npmrc.local
+.netrc
+.pgpass
+.htpasswd
+auth.json
+
+# ---- Supabase CLI local (mantém migrations versionadas) ----
+supabase/.temp/
+supabase/.branches/
