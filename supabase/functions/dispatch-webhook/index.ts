@@ -62,11 +62,32 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (!sub) return json({ error: "submission_not_found" }, 404);
 
-    const [{ data: lead }, { data: ans }, { data: hooks }] = await Promise.all([
+    const [{ data: lead }, { data: ans }, { data: hooks }, { data: prior }] = await Promise.all([
       supabase.from("leads").select("name, email, phone").eq("submission_id", sub.id).maybeSingle(),
       supabase.from("submission_answers").select("field_id, value").eq("submission_id", sub.id),
       supabase.from("webhooks").select("id, url, secret").eq("form_id", sub.form_id).eq("active", true),
+      // 🔒 ANTI-REPLAY: se já houve qualquer tentativa de entrega para esta
+      // submission, ignora chamadas posteriores. Bloqueia abuso de qualquer
+      // ator que conheça/adivinhe o submission_id e dispare o endpoint
+      // múltiplas vezes para inundar webhooks downstream do dono.
+      supabase.from("webhook_deliveries")
+        .select("id", { count: "exact", head: true })
+        .in("webhook_id", []) // placeholder; substituído abaixo via raw if needed
     ]);
+
+    // Conferência idempotente real (uma SELECT focada em quaisquer entregas
+    // para os webhooks deste form referentes a esta submission).
+    const hookIds = (hooks ?? []).map((h: any) => h.id);
+    if (hookIds.length > 0) {
+      const { count: priorCount } = await supabase
+        .from("webhook_deliveries")
+        .select("id", { count: "exact", head: true })
+        .in("webhook_id", hookIds)
+        .contains("payload", { submission_id: sub.id });
+      if ((priorCount ?? 0) > 0) {
+        return json({ skipped: "already_dispatched" }, 200);
+      }
+    }
 
     const answers: Record<string, unknown> = {};
     for (const a of ans ?? []) answers[(a as any).field_id] = (a as any).value;
