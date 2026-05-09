@@ -120,8 +120,7 @@ const FormPublic = ({ embed = false }: Props) => {
   const submit = async () => {
     setSubmitting(true);
     try {
-      const score = computeScore(fields, answers);
-      // Extract contact data
+      // Extract contact data (apenas para preenchimento do lead — owner é derivado no servidor)
       let name = "", email = "", phone = "";
       for (const f of fields) {
         const v = answers[f.id];
@@ -135,25 +134,24 @@ const FormPublic = ({ embed = false }: Props) => {
         if (firstText) name = String(answers[firstText.id]);
       }
 
-      const { data: sub, error: subErr } = await supabase.from("form_submissions").insert({
-        form_id: form.id, score, metadata: { userAgent: navigator.userAgent.slice(0, 200) },
-      }).select().single();
+      // 🔒 SEGURANÇA [VULN-1/VULN-2/VULN-4/VULN-5]: chamada única atômica via RPC
+      // O servidor valida o form publicado, deriva owner_id, limita tamanho e
+      // grava submission/answers/lead juntos. Anon não tem mais INSERT direto.
+      const { data: subId, error: subErr } = await supabase.rpc("submit_public_form", {
+        _form_id: form.id,
+        _answers: answers,
+        _name: name || null,
+        _email: email || null,
+        _phone: phone || null,
+        _user_agent: navigator.userAgent.slice(0, 200),
+      });
       if (subErr) throw subErr;
 
-      const ansRows = Object.entries(answers).map(([field_id, value]) => ({
-        submission_id: sub.id, field_id, value: value as any,
-      }));
-      if (ansRows.length > 0) await supabase.from("submission_answers").insert(ansRows);
-
-      await supabase.from("leads").insert({
-        owner_id: form.owner_id, form_id: form.id, submission_id: sub.id,
-        name: name || null, email: email || null, phone: phone || null, score,
-      });
-
-      // Fire-and-forget webhook dispatch
+      // Fire-and-forget webhook dispatch — passa APENAS submission_id;
+      // a função re-busca todos os dados do banco (não confia no cliente).
       try {
         await supabase.functions.invoke("dispatch-webhook", {
-          body: { form_id: form.id, submission_id: sub.id, answers, score, name, email, phone },
+          body: { submission_id: subId },
         });
       } catch (_) {}
 
