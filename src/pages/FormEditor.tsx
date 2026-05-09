@@ -45,8 +45,9 @@ const FormEditor = () => {
   useEffect(() => {
     if (!user || !id) return;
     (async () => {
+      // 🔒 Defesa em profundidade — owner_id explícito além da RLS.
       const [{ data: f }, { data: fs }] = await Promise.all([
-        supabase.from("forms").select("*").eq("id", id).single(),
+        supabase.from("forms").select("*").eq("id", id).eq("owner_id", user.id).maybeSingle(),
         supabase.from("form_fields").select("*").eq("form_id", id).order("position"),
       ]);
       setForm(f);
@@ -59,7 +60,11 @@ const FormEditor = () => {
   const updateForm = (patch: Partial<any>) => setForm((p: any) => ({ ...p, ...patch }));
 
   const addField = async (type: FieldType) => {
-    if (!id) return;
+    if (!id || !user) return;
+    // 🔒 Confirma ownership do form antes de inserir field (defense in depth)
+    const { data: ownCheck } = await supabase
+      .from("forms").select("id").eq("id", id).eq("owner_id", user.id).maybeSingle();
+    if (!ownCheck) { toast.error("Acesso negado"); return; }
     const defaults = defaultFieldValues(type);
     const position = fields.length;
     const { data, error } = await supabase.from("form_fields").insert({
@@ -72,6 +77,7 @@ const FormEditor = () => {
 
   const updateField = async (fieldId: string, patch: Partial<FormField>) => {
     setFields((arr) => arr.map((f) => f.id === fieldId ? { ...f, ...patch } : f));
+    // RLS já valida via EXISTS forms.owner_id = auth.uid()
     await supabase.from("form_fields").update(patch as any).eq("id", fieldId);
   };
 
@@ -92,20 +98,23 @@ const FormEditor = () => {
   };
 
   const saveForm = useCallback(async () => {
-    if (!form) return;
+    if (!form || !user) return;
     setSaving(true);
+    // 🔒 owner_id no WHERE como defesa em profundidade
     const { error } = await supabase.from("forms").update({
       title: form.title, description: form.description, settings: form.settings, theme: form.theme,
-    }).eq("id", form.id);
+    }).eq("id", form.id).eq("owner_id", user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Salvo");
-  }, [form]);
+  }, [form, user]);
 
   const togglePublish = async () => {
-    if (!form) return;
+    if (!form || !user) return;
     const newStatus = form.status === "published" ? "draft" : "published";
-    const { error } = await supabase.from("forms").update({ status: newStatus }).eq("id", form.id);
+    const { error } = await supabase.from("forms")
+      .update({ status: newStatus })
+      .eq("id", form.id).eq("owner_id", user.id);
     if (error) { toast.error(error.message); return; }
     setForm({ ...form, status: newStatus });
     toast.success(newStatus === "published" ? "Formulário publicado!" : "Formulário despublicado");

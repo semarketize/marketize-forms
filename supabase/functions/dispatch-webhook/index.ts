@@ -68,6 +68,21 @@ Deno.serve(async (req) => {
       supabase.from("webhooks").select("id, url, secret").eq("form_id", sub.form_id).eq("active", true),
     ]);
 
+    // 🔒 ANTI-REPLAY: se já houve qualquer tentativa de entrega para esta
+    // submission, ignora chamadas posteriores. Bloqueia abuso de quem conhece
+    // o submission_id e tenta inundar webhooks downstream do dono.
+    const hookIds = (hooks ?? []).map((h: any) => h.id);
+    if (hookIds.length > 0) {
+      const { count: priorCount } = await supabase
+        .from("webhook_deliveries")
+        .select("id", { count: "exact", head: true })
+        .in("webhook_id", hookIds)
+        .contains("payload", { submission_id: sub.id });
+      if ((priorCount ?? 0) > 0) {
+        return json({ skipped: "already_dispatched" }, 200);
+      }
+    }
+
     const answers: Record<string, unknown> = {};
     for (const a of ans ?? []) answers[(a as any).field_id] = (a as any).value;
 
