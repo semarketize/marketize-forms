@@ -83,8 +83,18 @@ Deno.serve(async (req) => {
     const payloadStr = JSON.stringify(payload);
 
     const results = await Promise.allSettled((hooks ?? []).map(async (h: any) => {
+      // 🔒 SEGURANÇA [VULN-10]: bloqueia SSRF antes do fetch
+      if (!isSafeWebhookUrl(h.url)) {
+        await supabase.from("webhook_deliveries").insert({
+          webhook_id: h.id, status: 0, payload, response: "blocked_unsafe_url",
+        });
+        return { id: h.id, error: "blocked_unsafe_url" };
+      }
       const signature = await sign(payloadStr, h.secret);
       try {
+        // Timeout (10s) — evita hold-aberto contra hosts lentos
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 10_000);
         const res = await fetch(h.url, {
           method: "POST",
           headers: {
@@ -93,7 +103,10 @@ Deno.serve(async (req) => {
             "X-Marketize-Event": "submission.created",
           },
           body: payloadStr,
+          signal: ctrl.signal,
+          redirect: "manual", // 🔒 evita follow para IPs internos via 30x
         });
+        clearTimeout(t);
         const text = await res.text();
         await supabase.from("webhook_deliveries").insert({
           webhook_id: h.id, status: res.status, payload, response: text.slice(0, 1000),
@@ -101,7 +114,7 @@ Deno.serve(async (req) => {
         return { id: h.id, status: res.status };
       } catch (e: any) {
         await supabase.from("webhook_deliveries").insert({
-          webhook_id: h.id, status: 0, payload, response: String(e?.message ?? e).slice(0, 1000),
+          webhook_id: h.id, status: 0, payload, response: String(e?.message ?? e).slice(0, 200),
         });
         return { id: h.id, error: "delivery_failed" };
       }
