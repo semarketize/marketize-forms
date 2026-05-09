@@ -155,8 +155,11 @@ const FormPublic = ({ embed = false }: Props) => {
         });
       } catch (_) {}
 
-      if (form.settings?.redirectUrl) {
-        window.location.href = form.settings.redirectUrl;
+      // 🔒 SEGURANÇA [VULN-11]: bloqueia javascript: / data: / vbscript: URLs
+      // (CWE-601 Open Redirect → CWE-79 XSS). Aceita apenas https://.
+      const redir = form.settings?.redirectUrl;
+      if (typeof redir === "string" && /^https:\/\//i.test(redir)) {
+        window.location.href = redir;
         return;
       }
       setDone(true);

@@ -483,6 +483,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_safe_external_url: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       submit_public_form: {
         Args: {
