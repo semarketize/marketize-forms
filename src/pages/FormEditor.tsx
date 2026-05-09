@@ -512,7 +512,17 @@ const WebhooksSection = ({ formId }: { formId: string }) => {
   useEffect(() => { load(); }, [formId]);
   const add = async () => {
     if (!url.trim()) return;
-    try { new URL(url); } catch { toast.error("URL inválida"); return; }
+    // 🔒 SEGURANÇA [VULN-10]: validação client-side (UX) — o servidor reforça via CHECK
+    let parsed: URL;
+    try { parsed = new URL(url); } catch { toast.error("URL inválida"); return; }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      toast.error("Use uma URL http(s) pública"); return;
+    }
+    const host = parsed.hostname.toLowerCase();
+    const blocked = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/i;
+    if (blocked.test(host) || /\.(local|internal)$/i.test(host)) {
+      toast.error("Hosts privados/locais não são permitidos"); return;
+    }
     const { error } = await supabase.from("webhooks").insert({ form_id: formId, url });
     if (error) { toast.error(error.message); return; }
     setUrl(""); load();
