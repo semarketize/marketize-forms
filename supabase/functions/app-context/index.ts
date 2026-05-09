@@ -58,6 +58,26 @@ Deno.serve(async (req) => {
 
     const userId: string = keyRow.user_id;
 
+    // 🔒 Rate limit: 60 req/min por API key e 120/min por IP
+    const xff = req.headers.get("x-forwarded-for") || "";
+    const ip = (xff.split(",")[0]?.trim() || req.headers.get("cf-connecting-ip") || "unknown").slice(0, 64);
+    const { data: rlKey } = await supabase.rpc("check_rate_limit", {
+      _key: `app-context:key:${keyRow.id}`, _max: 60, _window_seconds: 60,
+    });
+    if (rlKey === false) {
+      return new Response(JSON.stringify({ error: "rate_limit_exceeded" }), {
+        status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { data: rlIp } = await supabase.rpc("check_rate_limit", {
+      _key: `app-context:ip:${ip}`, _max: 120, _window_seconds: 60,
+    });
+    if (rlIp === false) {
+      return new Response(JSON.stringify({ error: "rate_limit_exceeded" }), {
+        status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // params from body or querystring
     let params: Record<string, unknown> = {};
     const url = new URL(req.url);
