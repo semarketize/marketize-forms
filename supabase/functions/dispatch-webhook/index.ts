@@ -19,7 +19,24 @@ async function sign(payload: string, secret: string): Promise<string> {
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-const json = (b: unknown, s = 200) =>
+// 🔒 SEGURANÇA [VULN-10]: SSRF guard — bloqueia hosts privados/loopback/IMDS.
+// Mesmo com o CHECK no DB, validamos no edge para defesa em profundidade
+// (URLs podem ter sido inseridas antes da migração, ou via service role).
+function isSafeWebhookUrl(raw: string): boolean {
+  let u: URL;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+  const h = u.hostname.toLowerCase();
+  if (!h) return false;
+  const blocked = [
+    /^localhost$/, /^0\.0\.0\.0$/, /^127\./, /^10\./, /^192\.168\./,
+    /^172\.(1[6-9]|2[0-9]|3[0-1])\./, /^169\.254\./,
+    /^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\./,
+    /^(fc|fd)[0-9a-f]{2}:/i, /^fe80:/i, /^::1$/, /^\[::1\]$/,
+    /\.(local|internal|localhost)$/i, /^metadata\.google\.internal$/i,
+  ];
+  return !blocked.some((re) => re.test(h));
+}
   new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
