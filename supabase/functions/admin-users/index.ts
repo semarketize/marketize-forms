@@ -103,21 +103,31 @@ Deno.serve(async (req) => {
     if (req.method === "PATCH") {
       const body = await req.json();
       const { password, role, full_name } = body ?? {};
+
+      // 🔒 SEGURANÇA [VULN-7]: bloqueia QUALQUER mutação em super_admin alvo
+      // (inclusive password reset), antes de aplicar qualquer mudança.
+      const { data: existingRoles } = await admin
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", targetId);
+      const targetIsSuper = (existingRoles ?? []).some((r: any) => r.role === "super_admin");
+      if (targetIsSuper && targetId !== callerId) {
+        return json({ error: "Cannot modify another super admin" }, 403);
+      }
+
       if (password) {
+        if (typeof password !== "string" || password.length < 8 || password.length > 100) {
+          return json({ error: "password must be 8-100 chars" }, 400);
+        }
         const { error } = await admin.auth.admin.updateUserById(targetId, { password });
         if (error) throw error;
       }
       if (full_name !== undefined) {
-        await admin.from("profiles").update({ full_name }).eq("id", targetId);
+        await admin.from("profiles").update({ full_name: String(full_name).slice(0, 200) }).eq("id", targetId);
       }
       if (role) {
-        // Don't touch super_admin rows
-        const { data: existing } = await admin
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", targetId);
-        const hasSuper = (existing ?? []).some((r: any) => r.role === "super_admin");
-        if (hasSuper) return json({ error: "Cannot modify super admin" }, 400);
+        if (targetIsSuper) return json({ error: "Cannot change super admin role" }, 400);
+        if (!["admin", "member"].includes(role)) return json({ error: "invalid role" }, 400);
         await admin.from("user_roles").delete().eq("user_id", targetId);
         await admin.from("user_roles").insert({ user_id: targetId, role });
       }
