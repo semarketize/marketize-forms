@@ -67,6 +67,11 @@ const Leads = () => {
 
   return (
     <AppLayout>
+      <Helmet>
+        <title>Leads — Marketize Forms</title>
+        <meta name="description" content="Visualize, filtre e gerencie todos os leads capturados pelos seus formulários." />
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       <div className="container max-w-7xl py-8">
         <div className="flex items-end justify-between mb-6 gap-4 flex-wrap">
           <div>
@@ -110,7 +115,7 @@ const Leads = () => {
             <div className="h-12 w-12 rounded-2xl bg-primary-soft mx-auto mb-4 flex items-center justify-center">
               <Users className="h-6 w-6 text-primary" />
             </div>
-            <h3 className="font-display text-2xl mb-2">Nenhum lead encontrado</h3>
+            <h2 className="font-display text-2xl mb-2">Nenhum lead encontrado</h2>
             <p className="text-muted-foreground">Publique um formulário para começar a capturar.</p>
           </Card>
         ) : view === "list" ? (

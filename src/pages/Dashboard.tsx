@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
@@ -33,6 +34,11 @@ const Dashboard = () => {
 
   return (
     <AppLayout>
+      <Helmet>
+        <title>Painel — Marketize Forms</title>
+        <meta name="description" content="Resumo de formulários, leads e submissões da sua conta Marketize Forms." />
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       <div className="container max-w-6xl py-8 md:py-12">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
           <div>
@@ -63,7 +69,7 @@ const Dashboard = () => {
         <div className="grid lg:grid-cols-2 gap-6">
           <Card className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold">Formulários recentes</h3>
+              <h2 className="font-semibold text-base">Formulários recentes</h2>
               <Link to="/forms" className="text-sm text-primary hover:underline flex items-center gap-1">
                 Ver todos <ArrowRight className="h-3 w-3" />
               </Link>
@@ -86,7 +92,7 @@ const Dashboard = () => {
 
           <Card className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold">Leads recentes</h3>
+              <h2 className="font-semibold text-base">Leads recentes</h2>
               <Link to="/leads" className="text-sm text-primary hover:underline flex items-center gap-1">
                 Ver todos <ArrowRight className="h-3 w-3" />
               </Link>

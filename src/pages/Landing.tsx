@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
 import { ArrowRight, Sparkles, Layers, Users, Zap, BarChart3, Check } from "lucide-react";
@@ -9,6 +10,14 @@ const Landing = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Helmet>
+        <title>Marketize Forms — Formulários conversacionais com CRM integrado</title>
+        <meta name="description" content="Crie formulários conversacionais bonitos e capture leads qualificados, com CRM integrado e pontuação automática. Parte do ecossistema Marketize." />
+        <link rel="canonical" href="https://marketize-forms.lovable.app/" />
+        <meta property="og:title" content="Marketize Forms — Formulários conversacionais com CRM integrado" />
+        <meta property="og:description" content="Formulários conversacionais bonitos e CRM integrado para capturar leads qualificados." />
+        <meta property="og:url" content="https://marketize-forms.lovable.app/" />
+      </Helmet>
       {/* Nav */}
       <header className="border-b border-border/60 bg-background/80 backdrop-blur-xl sticky top-0 z-40">
         <div className="container flex h-16 items-center justify-between">

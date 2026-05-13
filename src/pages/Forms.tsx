@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
@@ -38,6 +39,11 @@ const Forms = () => {
 
   return (
     <AppLayout>
+      <Helmet>
+        <title>Meus formulários — Marketize Forms</title>
+        <meta name="description" content="Gerencie seus formulários de captação no Marketize Forms." />
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       <div className="container max-w-6xl py-8 md:py-12">
         <div className="flex items-end justify-between mb-8">
           <div>
@@ -56,7 +62,7 @@ const Forms = () => {
             <div className="h-12 w-12 rounded-2xl bg-primary-soft mx-auto mb-4 flex items-center justify-center">
               <FileText className="h-6 w-6 text-primary" />
             </div>
-            <h3 className="font-display text-2xl mb-2">Nenhum formulário ainda</h3>
+            <h2 className="font-display text-2xl mb-2">Nenhum formulário ainda</h2>
             <p className="text-muted-foreground mb-6">Crie seu primeiro formulário e comece a capturar leads.</p>
             <Button onClick={createForm}><Plus className="mr-2 h-4 w-4" /> Criar primeiro formulário</Button>
           </Card>
@@ -70,7 +76,7 @@ const Forms = () => {
                   </Badge>
                   <span className="text-xs text-muted-foreground">{f.submissions_count} respostas</span>
                 </div>
-                <h3 className="font-semibold mb-1 truncate">{f.title}</h3>
+                <h2 className="font-semibold text-base mb-1 truncate">{f.title}</h2>
                 <p className="text-xs text-muted-foreground mb-4 truncate">{f.description || "Sem descrição"}</p>
                 <div className="flex gap-2">
                   <Button asChild size="sm" variant="outline" className="flex-1">

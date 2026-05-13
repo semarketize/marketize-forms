@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,11 @@ const ResetPassword = () => {
 
   return (
     <div className="min-h-screen bg-gradient-soft flex flex-col">
+      <Helmet>
+        <title>{mode === "request" ? "Recuperar senha" : "Definir nova senha"} — Marketize Forms</title>
+        <meta name="description" content="Recupere o acesso à sua conta Marketize Forms." />
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       <header className="container py-6"><Link to="/"><Logo /></Link></header>
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md animate-slide-up">
@@ -65,8 +71,8 @@ const ResetPassword = () => {
                   <Label htmlFor="email">Email</Label>
                   <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
-                <Button type="submit" className="w-full" disabled={submitting}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar link"}
+                <Button type="submit" className="w-full" disabled={submitting} aria-label={submitting ? "Enviando link" : "Enviar link"}>
+                  {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando link</span></> : "Enviar link"}
                 </Button>
               </form>
             ) : (
@@ -75,8 +81,8 @@ const ResetPassword = () => {
                   <Label htmlFor="password">Nova senha</Label>
                   <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
                 </div>
-                <Button type="submit" className="w-full" disabled={submitting}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Atualizar senha"}
+                <Button type="submit" className="w-full" disabled={submitting} aria-label={submitting ? "Atualizando senha" : "Atualizar senha"}>
+                  {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Atualizando senha</span></> : "Atualizar senha"}
                 </Button>
               </form>
             )}

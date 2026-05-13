@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
@@ -77,8 +78,13 @@ const LeadDetail = () => {
 
   return (
     <AppLayout>
+      <Helmet>
+        <title>{lead.name || "Lead sem nome"} — Marketize Forms</title>
+        <meta name="description" content={`Detalhes e histórico do lead ${lead.name || "sem nome"}.`} />
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       <div className="container max-w-5xl py-8">
-        <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/leads"><ArrowLeft className="h-4 w-4 mr-1.5" />Voltar</Link></Button>
+        <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/leads" aria-label="Voltar para a lista de leads"><ArrowLeft className="h-4 w-4 mr-1.5" aria-hidden="true" />Voltar</Link></Button>
 
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Header + answers */}
@@ -100,7 +106,7 @@ const LeadDetail = () => {
             </Card>
 
             <Card className="p-6">
-              <h3 className="font-semibold mb-4">Respostas do formulário</h3>
+              <h2 className="font-semibold text-base mb-4">Respostas do formulário</h2>
               {answers.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Sem respostas registradas.</p>
               ) : (
@@ -116,7 +122,7 @@ const LeadDetail = () => {
             </Card>
 
             <Card className="p-6">
-              <h3 className="font-semibold mb-3">Anotações internas</h3>
+              <h2 className="font-semibold text-base mb-3">Anotações internas</h2>
               <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Escreva notas sobre este lead..." className="min-h-[100px] mb-2" />
               <Button onClick={saveNotes} size="sm">Salvar notas</Button>
             </Card>
@@ -125,7 +131,7 @@ const LeadDetail = () => {
           {/* Sidebar */}
           <div className="space-y-6">
             <Card className="p-5">
-              <h3 className="font-semibold mb-3">Estágio do funil</h3>
+              <h2 className="font-semibold text-base mb-3">Estágio do funil</h2>
               <Select value={lead.stage} onValueChange={setStage}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -139,10 +145,10 @@ const LeadDetail = () => {
             </Card>
 
             <Card className="p-5">
-              <h3 className="font-semibold mb-3">Tags</h3>
+              <h2 className="font-semibold text-base mb-3">Tags</h2>
               <div className="flex flex-wrap gap-1.5 mb-3">
                 {(lead.tags || []).map((t: string) => (
-                  <Badge key={t} variant="secondary" className="gap-1">{t}<button onClick={() => removeTag(t)}><X className="h-3 w-3" /></button></Badge>
+                  <Badge key={t} variant="secondary" className="gap-1">{t}<button type="button" onClick={() => removeTag(t)} aria-label={`Remover tag ${t}`}><X className="h-3 w-3" aria-hidden="true" /></button></Badge>
                 ))}
                 {(!lead.tags || lead.tags.length === 0) && <span className="text-xs text-muted-foreground">Sem tags</span>}
               </div>
@@ -153,7 +159,7 @@ const LeadDetail = () => {
             </Card>
 
             <Card className="p-5">
-              <h3 className="font-semibold mb-3">Atividade</h3>
+              <h2 className="font-semibold text-base mb-3">Atividade</h2>
               <div className="space-y-3">
                 {activities.length === 0 && <p className="text-xs text-muted-foreground">Sem atividades ainda.</p>}
                 {activities.map((a) => (
