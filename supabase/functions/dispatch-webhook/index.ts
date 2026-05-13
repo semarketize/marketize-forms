@@ -81,6 +81,14 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (!sub) return json({ error: "submission_not_found" }, 404);
 
+    // 🔒 SEGURANÇA [VULN-3]: janela curta de disparo. Só aceitamos dispatch
+    // até 5min após a submission ser criada — bloqueia atacante que descubra
+    // submission_ids antigos e tente queimar/duplicar webhooks do dono.
+    const ageMs = Date.now() - new Date(sub.completed_at).getTime();
+    if (ageMs > 5 * 60 * 1000) {
+      return json({ skipped: "submission_too_old" }, 200);
+    }
+
     const [{ data: lead }, { data: ans }, { data: hooks }] = await Promise.all([
       supabase.from("leads").select("name, email, phone").eq("submission_id", sub.id).maybeSingle(),
       supabase.from("submission_answers").select("field_id, value").eq("submission_id", sub.id),
