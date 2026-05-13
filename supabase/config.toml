@@ -1,7 +1,7 @@
 project_id = "talllxnzqadssnvnpubc"
 
 [functions.dispatch-webhook]
-verify_jwt = false
+verify_jwt = true
 
 [functions.app-context]
 verify_jwt = false
