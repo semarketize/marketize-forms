@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/AppLayout";
@@ -109,6 +110,11 @@ const Settings = () => {
 
   return (
     <AppLayout>
+      <Helmet>
+        <title>Configurações — Marketize Forms</title>
+        <meta name="description" content="Gerencie seu perfil, integrações e chaves de API no Marketize Forms." />
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       <div className="container max-w-3xl py-8 md:py-12 space-y-6">
         <div>
           <h1 className="font-display text-4xl mb-2">Configurações</h1>
@@ -116,7 +122,7 @@ const Settings = () => {
         </div>
 
         <Card className="p-6">
-          <h3 className="font-semibold mb-4">Perfil</h3>
+          <h2 className="font-semibold text-base mb-4">Perfil</h2>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Email</Label>
@@ -139,7 +145,7 @@ const Settings = () => {
         <Card className="p-6">
           <div className="flex items-start justify-between mb-4 gap-4">
             <div>
-              <h3 className="font-semibold">Integrações — Marketize</h3>
+              <h2 className="font-semibold text-base">Integrações — Marketize</h2>
               <p className="text-sm text-muted-foreground mt-1">
                 Gere uma API key para conectar o Forms Pro ao assistente Marketize.
               </p>
@@ -156,8 +162,8 @@ const Settings = () => {
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">URL base:</span>
               <code className="text-xs break-all">{baseUrl}</code>
-              <Button size="sm" variant="ghost" onClick={() => copy(baseUrl)}>
-                <Copy className="h-3 w-3" />
+              <Button size="sm" variant="ghost" onClick={() => copy(baseUrl)} aria-label="Copiar URL base">
+                <Copy className="h-3 w-3" aria-hidden="true" />
               </Button>
             </div>
           </div>

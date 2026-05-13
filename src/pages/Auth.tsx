@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -57,6 +58,14 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-gradient-soft flex flex-col">
+      <Helmet>
+        <title>Entrar — Marketize Forms</title>
+        <meta name="description" content="Acesse sua conta Marketize Forms para gerenciar formulários e leads." />
+        <link rel="canonical" href="https://marketize-forms.lovable.app/auth" />
+        <meta property="og:title" content="Entrar — Marketize Forms" />
+        <meta property="og:description" content="Acesse sua conta Marketize Forms." />
+        <meta property="og:url" content="https://marketize-forms.lovable.app/auth" />
+      </Helmet>
       <header className="container py-6">
         <Link to="/"><Logo /></Link>
       </header>
@@ -95,11 +104,11 @@ const Auth = () => {
                   required
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={submitting}>
+              <Button type="submit" className="w-full" disabled={submitting} aria-label={submitting ? "Entrando" : "Entrar"}>
                 {submitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Entrando</span></>
                 ) : (
-                  <>Entrar <ArrowRight className="ml-2 h-4 w-4" /></>
+                  <>Entrar <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></>
                 )}
               </Button>
             </form>

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { DndContext, DragEndEvent, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -127,10 +128,14 @@ const FormEditor = () => {
 
   return (
     <div className="h-screen flex flex-col bg-muted/30">
+      <Helmet>
+        <title>{`Editar: ${form.title || "Formulário"} — Marketize Forms`}</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       {/* Top bar */}
       <header className="h-14 border-b border-border bg-card flex items-center justify-between px-4 gap-4">
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <Button asChild variant="ghost" size="icon"><Link to="/forms"><ArrowLeft className="h-4 w-4" /></Link></Button>
+          <Button asChild variant="ghost" size="icon" aria-label="Voltar para meus formulários"><Link to="/forms"><ArrowLeft className="h-4 w-4" aria-hidden="true" /></Link></Button>
           <Logo showWordmark={false} />
           <Input value={form.title} onChange={(e) => updateForm({ title: e.target.value })} onBlur={saveForm}
             className="border-0 bg-transparent text-base font-medium h-8 max-w-md focus-visible:ring-1" />
