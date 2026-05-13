@@ -276,11 +276,11 @@ const FormPublic = ({ embed = false }: Props) => {
               <FieldRenderer field={current} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               <div className="mt-8 flex items-center gap-3">
-                <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (
+                <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
+                  {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando</span></> : (
                     <>
                       {current.type === "welcome" ? "Começar" : isLast ? "Enviar" : "OK"}
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </>
                   )}
                 </button>
@@ -303,7 +303,7 @@ const FormPublic = ({ embed = false }: Props) => {
       )}
       {idx > 0 && !isPreview && (
         <div className="fixed bottom-6 right-6 flex flex-col gap-1 z-20">
-          <Button variant="secondary" size="icon" onClick={back} className="h-9 w-9 rounded-full"><ArrowDown className="h-4 w-4 rotate-180" /></Button>
+          <Button variant="secondary" size="icon" onClick={back} className="h-9 w-9 rounded-full" aria-label="Voltar para a pergunta anterior"><ArrowDown className="h-4 w-4 rotate-180" aria-hidden="true" /></Button>
         </div>
       )}
     </div>
@@ -431,8 +431,8 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index }: any) => {
         <div>{Header}
           <div className="flex gap-2">
             {Array.from({ length: max }).map((_, i) => (
-              <button key={i} onClick={() => onChange(i + 1)} className="p-1 transition-transform hover:scale-110">
-                <Star className={cn("h-12 w-12 transition-colors", (value || 0) > i ? "fill-primary text-primary" : "text-muted-foreground/30")} />
+              <button key={i} onClick={() => onChange(i + 1)} className="p-1 transition-transform hover:scale-110" aria-label={`${i + 1} de ${max} estrelas`}>
+                <Star className={cn("h-12 w-12 transition-colors", (value || 0) > i ? "fill-primary text-primary" : "text-muted-foreground/30")} aria-hidden="true" />
               </button>
             ))}
           </div>
