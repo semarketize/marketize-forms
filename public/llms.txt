@@ -1,0 +1,8 @@
+# Marketize Forms
+
+> Plataforma de formulários conversacionais com CRM integrado, parte do ecossistema Marketize. Crie formulários bonitos, capture leads qualificados e acompanhe a jornada no funil.
+
+## Pages
+
+- [Home](/): Visão geral do produto, recursos, como funciona e preços.
+- [Entrar](/auth): Acesso à plataforma para usuários autorizados.
