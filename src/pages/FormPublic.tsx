@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -215,6 +216,15 @@ const FormPublic = ({ embed = false }: Props) => {
         fontSize,
       }}
     >
+      <Helmet>
+        <title>{form.title ? `${form.title} — Marketize Forms` : "Formulário — Marketize Forms"}</title>
+        <meta name="description" content={form.description || `Responda ao formulário ${form.title || ""}.`} />
+        <meta property="og:title" content={form.title || "Formulário"} />
+        <meta property="og:description" content={form.description || "Responda este formulário."} />
+        {!embed && <meta name="robots" content="noindex" />}
+      </Helmet>
+      {/* Visually hidden h1 garante hierarquia de heading correta em todas as variações de campo */}
+      <h1 className="sr-only">{form.title || "Formulário"}</h1>
       {/* Background blur layer */}
       {blurPx > 0 && (
         <div className="absolute inset-0 pointer-events-none" style={{ backdropFilter: `blur(${blurPx}px)`, WebkitBackdropFilter: `blur(${blurPx}px)` }} />
@@ -234,7 +244,7 @@ const FormPublic = ({ embed = false }: Props) => {
             theme.logo.position === "top-right" && "right-6",
           )}
         >
-          <img src={theme.logo.url} alt="" style={{ height: theme.logo.size }} />
+          <img src={theme.logo.url} alt={form.title ? `Logo — ${form.title}` : "Logo da marca"} style={{ height: theme.logo.size }} />
         </div>
       )}
 
