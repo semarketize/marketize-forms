@@ -150,11 +150,14 @@ const FormPublic = ({ embed = false }: Props) => {
 
       // Fire-and-forget webhook dispatch — passa APENAS submission_id;
       // a função re-busca todos os dados do banco (não confia no cliente).
+      // 🔒 Anti-padrão A6: registramos o erro (sem expor ao usuário) em vez de engolir.
       try {
         await supabase.functions.invoke("dispatch-webhook", {
           body: { submission_id: subId },
         });
-      } catch (_) {}
+      } catch (err) {
+        console.warn("[dispatch-webhook] failed", err);
+      }
 
       // 🔒 SEGURANÇA [VULN-11]: bloqueia javascript: / data: / vbscript: URLs
       // (CWE-601 Open Redirect → CWE-79 XSS). Aceita apenas https://.
