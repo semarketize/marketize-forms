@@ -155,7 +155,7 @@ const Admin = () => {
                 </div>
                 <div className="space-y-2">
                   <Label>Senha temporária</Label>
-                  <Input type="text" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+                  <Input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
                 </div>
                 <div className="space-y-2">
                   <Label>Papel</Label>
@@ -270,7 +270,7 @@ const Admin = () => {
             <div className="space-y-2">
               <Label>Nova senha</Label>
               <Input
-                type="text" value={newPassword}
+                type="password" autoComplete="new-password" value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)} minLength={8}
               />
             </div>

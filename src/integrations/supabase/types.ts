@@ -481,25 +481,18 @@ export type Database = {
         Args: { _form_id: string }
         Returns: {
           created_at: string
-          description: string | null
+          description: string
           form_id: string
           id: string
           label: string
           logic: Json
           options: Json
-          placeholder: string | null
+          placeholder: string
           position: number
           required: boolean
-          score_weights: Json
           type: Database["public"]["Enums"]["field_type"]
           validation: Json
         }[]
-        SetofOptions: {
-          from: "*"
-          to: "form_fields"
-          isOneToOne: false
-          isSetofReturn: true
-        }
       }
       has_role: {
         Args: {
