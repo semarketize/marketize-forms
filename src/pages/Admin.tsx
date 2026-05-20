@@ -270,7 +270,7 @@ const Admin = () => {
             <div className="space-y-2">
               <Label>Nova senha</Label>
               <Input
-                type="text" value={newPassword}
+                type="password" autoComplete="new-password" value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)} minLength={8}
               />
             </div>
