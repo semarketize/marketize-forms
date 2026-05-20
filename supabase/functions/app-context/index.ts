@@ -279,7 +279,9 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
-    return new Response(JSON.stringify({ error: "internal_error", detail: String(e) }), {
+    // 🔒 INFO_LEAKAGE: keep details server-side only
+    console.error("app-context error:", e);
+    return new Response(JSON.stringify({ error: "internal_error" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

@@ -276,7 +276,7 @@ const FormPublic = ({ embed = false }: Props) => {
             )}
             <div>
               {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
-              <FieldRenderer field={current} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} headingFont={theme.font.heading} primary={theme.primary} />
+              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               <div className="mt-8 flex items-center gap-3">
                 <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
@@ -483,7 +483,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index }: any) => {
     case "file_upload":
       return (
         <div>{Header}
-          <FileUpload value={value} onChange={onChange} />
+          <FileUpload value={value} onChange={onChange} formId={(field as any).__formId} />
         </div>
       );
     default:
@@ -491,22 +491,48 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index }: any) => {
   }
 };
 
-const FileUpload = ({ value, onChange }: { value: any; onChange: (v: any) => void }) => {
+const ALLOWED_UPLOAD_TYPES = new Set([
+  "image/png","image/jpeg","image/gif","image/webp","image/svg+xml",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "text/plain","text/csv",
+]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+const sanitizeFilename = (name: string) =>
+  name.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/_+/g, "_").slice(-80) || "file";
+
+const FileUpload = ({ value, onChange, formId }: { value: any; onChange: (v: any) => void; formId?: string }) => {
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const handle = async (file: File) => {
+    setError(null);
+    if (!formId) { setError("Formulário inválido"); return; }
+    if (file.size > MAX_UPLOAD_BYTES) { setError("Arquivo excede 10 MB"); return; }
+    if (file.type && !ALLOWED_UPLOAD_TYPES.has(file.type)) { setError("Tipo de arquivo não permitido"); return; }
     setUploading(true);
-    const path = `public/${crypto.randomUUID()}-${file.name}`;
-    const { error } = await supabase.storage.from("form-uploads").upload(path, file);
+    const safe = sanitizeFilename(file.name);
+    const path = `${formId}/${crypto.randomUUID()}-${safe}`;
+    const { error: upErr } = await supabase.storage.from("form-uploads").upload(path, file, {
+      contentType: file.type || undefined,
+      upsert: false,
+    });
     setUploading(false);
-    if (error) return;
+    if (upErr) { setError("Falha no envio"); return; }
     onChange({ path, name: file.name, size: file.size });
   };
   return (
-    <label className="block border-2 border-dashed border-border rounded-xl p-8 text-center cursor-pointer hover:border-primary transition-colors">
-      <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handle(e.target.files[0])} />
-      {uploading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> :
-        value ? <p className="text-sm">{value.name} ✓</p> : <p className="text-muted-foreground">Clique para selecionar um arquivo</p>}
-    </label>
+    <div>
+      <label className="block border-2 border-dashed border-border rounded-xl p-8 text-center cursor-pointer hover:border-primary transition-colors">
+        <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handle(e.target.files[0])} />
+        {uploading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> :
+          value ? <p className="text-sm">{value.name} ✓</p> : <p className="text-muted-foreground">Clique para selecionar um arquivo (máx 10 MB)</p>}
+      </label>
+      {error && <p className="text-xs mt-2" style={{ color: "#ef4444" }}>{error}</p>}
+    </div>
   );
 };
 

@@ -179,6 +179,6 @@ Deno.serve(async (req) => {
     return json({ error: "Method not allowed" }, 405);
   } catch (e: any) {
     console.error("admin-users error:", e);
-    return json({ error: e.message ?? "Internal error" }, 500);
+    return json({ error: "internal_error" }, 500);
   }
 });
