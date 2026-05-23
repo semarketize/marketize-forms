@@ -149,6 +149,9 @@ const Forms = () => {
                       <a href={`/f/${f.slug}`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /></a>
                     </Button>
                   )}
+                  <Button size="sm" variant="ghost" onClick={() => confirmDelete(f)} className="text-destructive hover:text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </Card>
             ))}
