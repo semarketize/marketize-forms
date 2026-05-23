@@ -24,6 +24,7 @@ import { DesignPanel } from "@/components/form-design/DesignPanel";
 import { LivePreview } from "@/components/form-design/LivePreview";
 import { ImageUploader } from "@/components/form-design/ImageUploader";
 import { cn } from "@/lib/utils";
+import { AITweakDialog } from "@/components/form-ai/AITweakDialog";
 
 const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 };
 
@@ -37,6 +38,7 @@ const FormEditor = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState("build");
+  const [aiOpen, setAiOpen] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -150,6 +152,11 @@ const FormEditor = () => {
             </TabsList>
           </Tabs>
           <Separator orientation="vertical" className="h-6 mx-1" />
+          {tab === "build" && (
+            <Button variant="outline" size="sm" onClick={() => setAiOpen(true)} aria-label="Ajustar com IA">
+              <Sparkles className="h-4 w-4 mr-1.5 text-primary" />Ajustar com IA
+            </Button>
+          )}
           <Button asChild variant="outline" size="sm"><Link to={`/f/${form.slug}`} target="_blank"><Eye className="h-4 w-4 mr-1.5" />Preview</Link></Button>
           <Button onClick={togglePublish} size="sm" variant={form.status === "published" ? "secondary" : "default"} className={form.status === "published" ? "" : "shadow-glow"}>
             {form.status === "published" ? "Publicado" : "Publicar"}
@@ -234,6 +241,20 @@ const FormEditor = () => {
 
       {tab === "share" && <ShareTab form={form} />}
       {tab === "settings" && <SettingsTab form={form} updateForm={updateForm} onSave={saveForm} saving={saving} />}
+
+      <AITweakDialog
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        form={{ id: form.id, title: form.title, description: form.description }}
+        fields={fields}
+        onApplied={async (newForm) => {
+          // refetch fields after AI replacement
+          const { data: fs } = await supabase.from("form_fields").select("*").eq("form_id", form.id).order("position");
+          setFields((fs || []) as any);
+          setSelectedId((fs && fs[0]?.id) || null);
+          setForm((p: any) => ({ ...p, title: newForm.title, description: newForm.description ?? null }));
+        }}
+      />
     </div>
   );
 };

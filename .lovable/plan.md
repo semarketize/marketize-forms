@@ -1,57 +1,51 @@
-# Criar formulários com IA
+## Contexto
 
-Adicionar um fluxo onde o usuário descreve o objetivo do formulário, conversa com a IA para refinar o briefing, e a IA gera o formulário completo (título, descrição, campos, opções, validações e pesos de score). O resultado abre no editor existente, onde tudo pode ser ajustado normalmente.
+Hoje o usuário consegue editar manualmente qualquer formulário (inclusive os gerados por IA) em `/forms/:id/edit` — todos vivem nas mesmas tabelas `forms` / `form_fields`. O que falta é o **assistente de IA dentro do editor**, para fazer ajustes finos por linguagem natural (ex.: "adicione campo de orçamento", "torne o telefone obrigatório", "remova a tela de boas-vindas", "deixe o tom mais formal"). Hoje o "Ajustar com IA" só existe na tela de criação inicial (`FormAICreate`), antes de salvar.
 
-## Fluxo do usuário
+## O que será implementado
 
-1. Em **Formulários**, além de "Novo formulário" (em branco), aparece o botão destaque **"Criar com IA"**.
-2. Abre um modal/página `/forms/new-ai` com chat:
-   - Passo 1 (Briefing): usuário descreve o objetivo ("quero qualificar leads de imóveis de alto padrão"). A IA responde com 3–5 perguntas-chave (público, dados essenciais, critérios de qualificação, tom, CTA).
-   - Passo 2 (Refino): usuário responde. Pode mandar mais mensagens livres. IA atualiza o entendimento.
-   - Passo 3 (Gerar): botão "Gerar formulário". IA devolve estrutura completa em JSON.
-3. Tela de **preview** mostra os campos gerados em lista, com botões: "Regenerar", "Ajustar com IA" (nova instrução de tweak), "Criar formulário".
-4. Ao confirmar, o form e os campos são gravados no banco e o usuário vai para `/forms/:id/edit` — tudo editável como hoje (perguntas, opções, lógica, design, etc.).
+### 1. Botão "Ajustar com IA" no FormEditor
+- Adicionar botão com ícone Sparkles na barra superior do `FormEditor`, ao lado de "Preview" / "Publicar".
+- Visível apenas na aba **Construir** (não faz sentido em Design/Compartilhar/Ajustes).
+- Abre um Dialog modal.
 
-## Backend (edge function)
+### 2. Dialog de ajuste por IA
+- Textarea grande com placeholder de exemplos ("Adicione campo de orçamento mensal entre 5k e 50k", "Remova a tela de boas-vindas", "Deixe todos os campos obrigatórios exceto telefone").
+- Chips com sugestões rápidas (3-4 atalhos).
+- Botão "Aplicar ajuste" com estado de loading.
+- Aviso: "A IA vai reescrever a estrutura. Você pode desfazer cancelando antes de salvar."
 
-Nova edge function `generate-form` (verify_jwt = true, requer usuário logado):
+### 3. Fluxo de aplicação
+1. Monta `currentForm` a partir do estado atual (title, description, fields convertidos para o formato esperado pela IA).
+2. Chama `generate-form` em modo `tweak` com `instruction`.
+3. Recebe nova estrutura, sanitiza via `sanitizeGeneratedForm`.
+4. Mostra **preview do diff** num segundo passo do Dialog: lista de campos resultantes com marcações "novo", "alterado", "removido" comparando por label/tipo.
+5. Usuário confirma "Aplicar" → sincroniza no banco; ou "Descartar".
 
-- Input: `{ mode: "brief" | "generate" | "tweak", messages: ChatMsg[], currentForm?: GeneratedForm, instruction?: string }`
-- Usa **Lovable AI Gateway** com `google/gemini-3-flash-preview` (sem custo extra de chave).
-- Para `generate` e `tweak`: usa **tool calling** para forçar saída estruturada conforme schema:
-  ```
-  { title, description, fields: [{ type, label, description?, placeholder?, required, options?: [{label,value}], score_weights?: {valor: peso}, validation? }] }
-  ```
-  Tipos permitidos: enum batendo com `FieldType` de `src/lib/forms.ts`.
-- Para `brief`: resposta de texto normal (perguntas para o usuário).
-- System prompt em português, instrui a IA a: gerar 5–15 campos, usar `welcome` no início e `thank_you` no fim quando fizer sentido, atribuir `score_weights` em campos de qualificação (multiple_choice/dropdown/yes_no/rating/nps), marcar email/telefone quando relevantes, escrever labels curtos.
-- Trata 429/402 do gateway com mensagens claras.
+### 4. Sincronização no banco
+- Atualiza `forms.title` e `forms.description` se mudaram.
+- Para `form_fields`: estratégia simples e segura — `DELETE` todos os fields antigos do form e `INSERT` os novos com posições sequenciais (reusa lógica de `persistGeneratedForm`, extraindo helper compartilhado).
+- Tudo dentro de um único fluxo otimista: atualiza UI primeiro, reverte em caso de erro.
 
-## Frontend
+### 5. Tratamento de erros
+- 429 / 402 do gateway → toasts amigáveis ("Limite temporário", "Créditos esgotados").
+- Falha de IA → mantém estado anterior, mostra erro.
+- Validação: se a IA retornar 0 campos ou inválido, bloqueia aplicação.
 
-Novos arquivos:
-- `src/pages/FormAICreate.tsx` — tela de chat + preview + confirmação.
-- `src/components/form-ai/BriefChat.tsx` — UI do chat (mensagens, input, loading).
-- `src/components/form-ai/GeneratedFormPreview.tsx` — lista os campos gerados com ícones (reusa `FIELD_LIBRARY`), permite remover individualmente antes de salvar e tem botão "Ajustar com IA" (abre input para instrução tipo "adiciona pergunta de orçamento e remove a de profissão").
-- `src/lib/aiFormSchema.ts` — tipos do JSON gerado + função `persistGeneratedForm(userId, generated)` que cria o registro em `forms` (slug aleatório, status `draft`) e faz `insert` dos `form_fields` na ordem.
+## Detalhes técnicos
 
-Mudanças:
-- `src/pages/Forms.tsx`: adicionar botão "Criar com IA" ao lado de "Novo formulário" e no estado vazio.
-- `src/App.tsx`: rota `/forms/new-ai` protegida.
+### Arquivos alterados
+- `src/lib/aiFormSchema.ts` — extrair `replaceFormFields(formId, fields)` reusável (DELETE + INSERT em lote) e adicionar `formToGeneratedShape(form, fields)` para serializar o estado atual no formato que a IA espera.
+- `src/pages/FormEditor.tsx` — adicionar botão, estado do dialog, handler `applyAITweak`.
+- (Opcional) `src/components/form-ai/AITweakDialog.tsx` — novo componente isolado para não inflar `FormEditor`.
 
-## Banco de dados
+### Backend
+- **Sem alterações**: a edge function `generate-form` já suporta `mode: "tweak"` com `currentForm` + `instruction` e já valida JWT autenticado.
 
-Nenhuma mudança de schema. Reaproveita `forms` e `form_fields` existentes. RLS já cobre (owner_id = auth.uid()).
+### Banco de dados
+- Sem migrações. Usa as tabelas e RLS existentes (`forms`, `form_fields` já restritos por `owner_id`).
 
-## Pontos técnicos
-
-- O JSON gerado pela IA é validado no frontend antes de persistir: tipos válidos, label não vazio, opções com `value` slug-safe (gerado a partir do label se a IA não mandar), `score_weights` com chaves batendo com `options[].value`.
-- IDs de `options` gerados client-side via `crypto.randomUUID()`.
-- Mensagens do chat ficam apenas em memória (não persiste histórico por enquanto, conforme padrão do projeto).
-- Erros do gateway (429 rate-limit, 402 sem créditos) viram toasts amigáveis no frontend.
-
-## Fora do escopo
-
-- Persistir histórico de conversas com a IA.
-- Gerar tema/cores com IA (design continua manual no editor).
-- Sugestões inline de IA dentro do editor existente (pode vir num próximo passo).
+### Fora de escopo
+- Edição inline campo-a-campo via IA (ex.: "ajuste só este campo"). Esta versão reescreve o formulário inteiro a partir da instrução.
+- Histórico/undo persistente. Cancelar antes de confirmar é o único "desfazer".
+- Ajustes de tema/cores por IA (segue manual no painel Design).
