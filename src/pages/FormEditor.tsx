@@ -65,6 +65,20 @@ const FormEditor = () => {
 
   const updateForm = (patch: Partial<any>) => setForm((p: any) => ({ ...p, ...patch }));
 
+  const updateTheme = useCallback(async (patch: Partial<Theme>) => {
+    if (!form || !user) return;
+    const current = normalizeTheme(form.theme);
+    const next: Theme = {
+      ...current,
+      ...patch,
+      button: patch.button ? { ...current.button, ...patch.button } : current.button,
+    };
+    setForm((p: any) => ({ ...p, theme: next }));
+    const { error } = await supabase.from("forms").update({ theme: next as any })
+      .eq("id", form.id).eq("owner_id", user.id);
+    if (error) toast.error("Não foi possível salvar a aparência");
+  }, [form, user]);
+
   const addField = async (type: FieldType) => {
     if (!id || !user) return;
     const { data: ownCheck } = await supabase
