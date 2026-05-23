@@ -32,7 +32,7 @@ const ResetPassword = () => {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { console.error("Reset request error:", error); toast.error("Não foi possível enviar o link. Tente novamente."); return; }
     toast.success("Verifique seu email para o link de recuperação");
   };
 
