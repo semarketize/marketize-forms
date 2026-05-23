@@ -27,6 +27,7 @@ import {
   persistGeneratedForm,
 } from "@/lib/aiFormSchema";
 import { FIELD_LIBRARY } from "@/lib/forms";
+import { VoiceDictateButton } from "@/components/form-ai/VoiceDictateButton";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
