@@ -32,7 +32,14 @@ MODO GERAÇÃO: Com base na conversa, gere o formulário completo chamando a fer
 
 const TWEAK_PROMPT = `${SYSTEM_PROMPT}
 
-MODO AJUSTE: Você receberá o formulário atual e uma instrução de ajuste. Gere a NOVA versão completa do formulário (não apenas o diff) chamando a ferramenta build_form.`;
+MODO AJUSTE: Você receberá o formulário atual e uma instrução de ajuste. Gere a NOVA versão completa do formulário (não apenas o diff) chamando a ferramenta build_form.
+
+REGRAS CRÍTICAS DE AJUSTE:
+- Faça SOMENTE o que foi pedido. Não reescreva campos, labels ou opções que não foram mencionados.
+- Preserve a ordem original dos campos quando possível.
+- Se houver histórico de conversa, considere todo o contexto e refine sobre a última proposta.
+- Se o usuário rejeitou mudanças anteriores, NÃO as repita.
+- Se o escopo for um campo específico, altere APENAS o campo indicado e mantenha TODOS os outros campos exatamente iguais ao formulário atual.`;
 
 const FORM_TOOL = {
   type: "function",
@@ -44,6 +51,7 @@ const FORM_TOOL = {
       properties: {
         title: { type: "string" },
         description: { type: "string" },
+        summary: { type: "string", description: "Frase curta (1-2 linhas) explicando ao usuário o que foi alterado nesta proposta." },
         fields: {
           type: "array",
           items: {
@@ -136,9 +144,31 @@ Deno.serve(async (req) => {
     } else if (mode === "tweak") {
       systemPrompt = TWEAK_PROMPT;
       useTool = true;
+      const scope: "form" | "field" = body.scope === "field" ? "field" : "form";
+      const targetFieldLabel: string | undefined = body.targetFieldLabel;
+      const previousProposal = body.previousProposal;
+      const rejectedChanges: string[] = Array.isArray(body.rejectedChanges) ? body.rejectedChanges : [];
+      const history: { role: string; content: string }[] = Array.isArray(body.conversationHistory) ? body.conversationHistory : [];
+
+      const contextParts: string[] = [];
+      contextParts.push(`Formulário ATUAL (JSON):\n${JSON.stringify(currentForm, null, 2)}`);
+      if (previousProposal) {
+        contextParts.push(`Última proposta da IA (refine sobre ela):\n${JSON.stringify(previousProposal, null, 2)}`);
+      }
+      contextParts.push(`Escopo: ${scope}`);
+      if (scope === "field" && targetFieldLabel) {
+        contextParts.push(`Campo alvo (altere SOMENTE este): "${targetFieldLabel}"`);
+      }
+      if (rejectedChanges.length) {
+        contextParts.push(`Mudanças que o usuário REJEITOU (não repita):\n- ${rejectedChanges.join("\n- ")}`);
+      }
+      chatMessages.push({ role: "user", content: contextParts.join("\n\n") });
+      for (const m of history) {
+        chatMessages.push({ role: m.role === "assistant" ? "assistant" : "user", content: m.content });
+      }
       chatMessages.push({
         role: "user",
-        content: `Formulário atual (JSON):\n${JSON.stringify(currentForm, null, 2)}\n\nInstrução de ajuste: ${instruction}`,
+        content: `Instrução atual: ${instruction}`,
       });
     } else {
       chatMessages.push(...messages);
