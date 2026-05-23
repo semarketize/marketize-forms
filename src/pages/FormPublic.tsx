@@ -424,6 +424,12 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
       );
     case "multiple_choice":
     case "dropdown":
+    case "age_range":
+    case "state_br":
+    case "region_br":
+    case "revenue_range":
+    case "seniority":
+    case "company_size":
       return (
         <div>{Header}
           <div className="space-y-2">
