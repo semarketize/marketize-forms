@@ -9,6 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, ArrowRight, ArrowDown, Check, Star, AlertCircle } from "lucide-react";
 import { FormField, computeScore, nextFieldIndex, normalizeTheme, Theme, RADIUS_MAP } from "@/lib/forms";
 import { FONTS } from "@/lib/themePresets";
+import { isValidCPF, isValidCNPJ, isValidCEP, isValidBirth } from "@/lib/masks";
+import {
+  PhoneField, CPFField, CNPJField, CEPField, BirthDateField, CurrencyField,
+} from "@/components/form-fields/MaskedFields";
 import { cn } from "@/lib/utils";
 
 interface Props { embed?: boolean }
