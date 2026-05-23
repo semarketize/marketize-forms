@@ -186,7 +186,7 @@ export function defaultFieldValues(type: FieldType): Partial<FormField> {
     case "email":
       return { ...base, label: "Qual é o seu email?", placeholder: "voce@empresa.com", required: true };
     case "phone":
-      return { ...base, label: "Qual é o seu telefone?", placeholder: "(11) 99999-9999" };
+      return { ...base, label: "Qual é o seu telefone?", required: true, validation: { country: "BR" } };
     case "short_text":
       return { ...base, label: "Qual é o seu nome?" };
     case "long_text":
@@ -197,6 +197,30 @@ export function defaultFieldValues(type: FieldType): Partial<FormField> {
       return { ...base, label: "Selecione uma data" };
     case "file_upload":
       return { ...base, label: "Anexe um arquivo" };
+    // ----- Mascarados -----
+    case "cpf":
+      return { ...base, label: "Qual é o seu CPF?", placeholder: "000.000.000-00" };
+    case "cnpj":
+      return { ...base, label: "Qual é o CNPJ da empresa?", placeholder: "00.000.000/0000-00" };
+    case "cep":
+      return { ...base, label: "Qual é o seu CEP?", placeholder: "00000-000" };
+    case "birth_date":
+      return { ...base, label: "Qual é a sua data de nascimento?", placeholder: "DD/MM/AAAA" };
+    case "currency":
+      return { ...base, label: "Qual o valor?", placeholder: "R$ 0,00", validation: { currency: "BRL" } };
+    // ----- Qualificação com opções pré-definidas (preenchidas pelo editor) -----
+    case "age_range":
+      return { ...base, label: "Qual a sua faixa etária?" };
+    case "state_br":
+      return { ...base, label: "Em qual estado você está?" };
+    case "region_br":
+      return { ...base, label: "Em qual região do Brasil você está?" };
+    case "revenue_range":
+      return { ...base, label: "Qual o faturamento mensal da empresa?" };
+    case "seniority":
+      return { ...base, label: "Qual o seu cargo atual?" };
+    case "company_size":
+      return { ...base, label: "Quantas pessoas trabalham na empresa?" };
     default:
       return { ...base, label: "Pergunta" };
   }
