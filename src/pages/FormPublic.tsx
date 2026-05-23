@@ -437,7 +437,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
         <div>{Header}
           <div className="space-y-2">
             {field.options.map((opt: any, i: number) => (
-              <button key={opt.id} onClick={() => { onChange(opt.value); setTimeout(onSubmit, 200); }}
+              <button key={opt.id} onClick={() => { onChange(opt.value); setTimeout(() => onSubmit(opt.value), 200); }}
                 className={cn("w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-3 group",
                   value === opt.value ? "border-primary bg-primary-soft" : "border-border hover:border-primary/50 hover:bg-muted/40")}>
                 <span className="h-6 w-6 rounded-md border-2 border-current flex items-center justify-center text-xs font-medium opacity-60">{String.fromCharCode(65 + i)}</span>
