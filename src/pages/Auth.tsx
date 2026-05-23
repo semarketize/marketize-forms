@@ -46,11 +46,12 @@ const Auth = () => {
     });
     setSubmitting(false);
     if (error) {
-      toast.error(
+      console.error("Login error:", error);
+      const msg =
         error.message === "Invalid login credentials"
           ? "Email ou senha incorretos"
-          : error.message
-      );
+          : "Não foi possível entrar. Tente novamente.";
+      toast.error(msg);
       return;
     }
     toast.success("Bem-vindo de volta!");
