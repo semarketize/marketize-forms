@@ -73,22 +73,9 @@ export function sanitizeGeneratedForm(raw: any): GeneratedForm {
   return { title, description, fields };
 }
 
-export async function persistGeneratedForm(userId: string, gen: GeneratedForm): Promise<string> {
-  const slug = `f-${Math.random().toString(36).slice(2, 10)}`;
-  const { data: form, error } = await supabase
-    .from("forms")
-    .insert({
-      owner_id: userId,
-      title: gen.title,
-      description: gen.description ?? null,
-      slug,
-    })
-    .select()
-    .single();
-  if (error || !form) throw new Error(error?.message || "Falha ao criar formulário");
-
-  const rows = gen.fields.map((f, i) => ({
-    form_id: form.id,
+function fieldsToRows(formId: string, fields: GeneratedField[]) {
+  return fields.map((f, i) => ({
+    form_id: formId,
     position: i,
     type: f.type,
     label: f.label,
@@ -104,7 +91,23 @@ export async function persistGeneratedForm(userId: string, gen: GeneratedForm): 
     validation: f.validation || {},
     logic: [],
   }));
+}
 
+export async function persistGeneratedForm(userId: string, gen: GeneratedForm): Promise<string> {
+  const slug = `f-${Math.random().toString(36).slice(2, 10)}`;
+  const { data: form, error } = await supabase
+    .from("forms")
+    .insert({
+      owner_id: userId,
+      title: gen.title,
+      description: gen.description ?? null,
+      slug,
+    })
+    .select()
+    .single();
+  if (error || !form) throw new Error(error?.message || "Falha ao criar formulário");
+
+  const rows = fieldsToRows(form.id, gen.fields);
   if (rows.length) {
     const { error: e2 } = await supabase.from("form_fields").insert(rows as any);
     if (e2) throw new Error(e2.message);
@@ -112,6 +115,37 @@ export async function persistGeneratedForm(userId: string, gen: GeneratedForm): 
   return form.id;
 }
 
-function slugifyHelper(s: string) {
-  return slugify(s);
+/** Replace ALL fields of an existing form with a new set (AI tweak). */
+export async function replaceFormFields(formId: string, fields: GeneratedField[]): Promise<void> {
+  if (!fields.length) throw new Error("Sem campos para aplicar");
+  const { error: delErr } = await supabase.from("form_fields").delete().eq("form_id", formId);
+  if (delErr) throw new Error(delErr.message);
+  const rows = fieldsToRows(formId, fields);
+  const { error: insErr } = await supabase.from("form_fields").insert(rows as any);
+  if (insErr) throw new Error(insErr.message);
 }
+
+/** Serialize current editor state into the shape the AI tweak endpoint expects. */
+export function formToGeneratedShape(
+  form: { title?: string; description?: string | null },
+  fields: Array<any>
+): GeneratedForm {
+  return {
+    title: form.title || "Formulário",
+    description: form.description || undefined,
+    fields: fields.map((f) => ({
+      type: f.type,
+      label: f.label,
+      description: f.description || undefined,
+      placeholder: f.placeholder || undefined,
+      required: !!f.required,
+      options: Array.isArray(f.options) && f.options.length
+        ? f.options.map((o: any) => ({ label: o.label, value: o.value }))
+        : undefined,
+      score_weights:
+        f.score_weights && Object.keys(f.score_weights).length ? f.score_weights : undefined,
+      validation: f.validation && Object.keys(f.validation).length ? f.validation : undefined,
+    })),
+  };
+}
+
