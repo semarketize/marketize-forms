@@ -344,7 +344,7 @@ const FormPublic = ({ embed = false }: Props) => {
   );
 };
 
-const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, primary }: any) => {
+const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, headingFont, primary }: any) => {
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   useEffect(() => { inputRef.current?.focus(); }, [field.id]);
 
