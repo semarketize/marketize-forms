@@ -2,7 +2,11 @@ export type FieldType =
   | "welcome" | "thank_you" | "section"
   | "short_text" | "long_text" | "email" | "phone" | "number"
   | "multiple_choice" | "checkboxes" | "dropdown" | "yes_no"
-  | "date" | "file_upload" | "rating" | "nps" | "scale";
+  | "date" | "file_upload" | "rating" | "nps" | "scale"
+  // Mascarados / formatados
+  | "currency" | "cpf" | "cnpj" | "cep" | "birth_date"
+  // Qualificação pronta
+  | "age_range" | "state_br" | "region_br" | "revenue_range" | "seniority" | "company_size";
 
 export interface FieldOption {
   id: string;
