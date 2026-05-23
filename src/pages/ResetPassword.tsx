@@ -32,7 +32,7 @@ const ResetPassword = () => {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { console.error("Reset request error:", error); toast.error("Não foi possível enviar o link. Tente novamente."); return; }
     toast.success("Verifique seu email para o link de recuperação");
   };
 
@@ -43,7 +43,7 @@ const ResetPassword = () => {
     setSubmitting(true);
     const { error } = await supabase.auth.updateUser({ password: parsed.data });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { console.error("Password update error:", error); toast.error("Não foi possível atualizar a senha. Tente novamente."); return; }
     toast.success("Senha atualizada!");
     navigate("/dashboard");
   };
