@@ -24,6 +24,7 @@ import { DesignPanel } from "@/components/form-design/DesignPanel";
 import { LivePreview } from "@/components/form-design/LivePreview";
 import { ImageUploader } from "@/components/form-design/ImageUploader";
 import { cn } from "@/lib/utils";
+import { AITweakDialog } from "@/components/form-ai/AITweakDialog";
 
 const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 };
 
