@@ -235,7 +235,7 @@ const FormEditor = () => {
           {/* Right: properties */}
           <aside className="border-l border-border bg-card overflow-y-auto">
             {selected ? (
-              <FieldProperties field={selected} fields={fields} onChange={(patch) => updateField(selected.id, patch)} />
+              <FieldProperties field={selected} fields={fields} theme={normalizeTheme(form.theme)} onChangeTheme={updateTheme} onChange={(patch) => updateField(selected.id, patch)} />
             ) : (
               <div className="p-6 text-center text-sm text-muted-foreground">Selecione um campo para editar</div>
             )}
