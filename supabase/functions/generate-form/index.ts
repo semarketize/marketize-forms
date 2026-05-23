@@ -143,9 +143,31 @@ Deno.serve(async (req) => {
     } else if (mode === "tweak") {
       systemPrompt = TWEAK_PROMPT;
       useTool = true;
+      const scope: "form" | "field" = body.scope === "field" ? "field" : "form";
+      const targetFieldLabel: string | undefined = body.targetFieldLabel;
+      const previousProposal = body.previousProposal;
+      const rejectedChanges: string[] = Array.isArray(body.rejectedChanges) ? body.rejectedChanges : [];
+      const history: { role: string; content: string }[] = Array.isArray(body.conversationHistory) ? body.conversationHistory : [];
+
+      const contextParts: string[] = [];
+      contextParts.push(`Formulário ATUAL (JSON):\n${JSON.stringify(currentForm, null, 2)}`);
+      if (previousProposal) {
+        contextParts.push(`Última proposta da IA (refine sobre ela):\n${JSON.stringify(previousProposal, null, 2)}`);
+      }
+      contextParts.push(`Escopo: ${scope}`);
+      if (scope === "field" && targetFieldLabel) {
+        contextParts.push(`Campo alvo (altere SOMENTE este): "${targetFieldLabel}"`);
+      }
+      if (rejectedChanges.length) {
+        contextParts.push(`Mudanças que o usuário REJEITOU (não repita):\n- ${rejectedChanges.join("\n- ")}`);
+      }
+      chatMessages.push({ role: "user", content: contextParts.join("\n\n") });
+      for (const m of history) {
+        chatMessages.push({ role: m.role === "assistant" ? "assistant" : "user", content: m.content });
+      }
       chatMessages.push({
         role: "user",
-        content: `Formulário atual (JSON):\n${JSON.stringify(currentForm, null, 2)}\n\nInstrução de ajuste: ${instruction}`,
+        content: `Instrução atual: ${instruction}`,
       });
     } else {
       chatMessages.push(...messages);
