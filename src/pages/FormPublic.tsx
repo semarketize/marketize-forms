@@ -313,9 +313,13 @@ const FormPublic = ({ embed = false }: Props) => {
   );
 };
 
-const FieldRenderer = ({ field, value, onChange, onSubmit, index }: any) => {
+const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, primary }: any) => {
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   useEffect(() => { inputRef.current?.focus(); }, [field.id]);
+
+  const headingStyle: React.CSSProperties = {
+    fontFamily: `"${headingFont}", system-ui, sans-serif`,
+  };
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey && field.type !== "long_text") {
@@ -326,34 +330,34 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index }: any) => {
   if (field.type === "welcome") {
     return (
       <div className="text-center">
-        <h1 className="font-display text-5xl md:text-6xl mb-4 leading-tight">{field.label}</h1>
-        {field.description && <p className="text-lg text-muted-foreground">{field.description}</p>}
+        <h1 className="text-5xl md:text-6xl mb-4 leading-tight font-semibold" style={headingStyle}>{field.label}</h1>
+        {field.description && <p className="text-lg opacity-70">{field.description}</p>}
       </div>
     );
   }
   if (field.type === "section") {
     return (
-      <div className="text-center border-y border-border py-12">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Seção</p>
-        <h2 className="font-display text-4xl">{field.label}</h2>
+      <div className="text-center border-y border-current/10 py-12">
+        <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Seção</p>
+        <h2 className="text-4xl font-semibold" style={headingStyle}>{field.label}</h2>
       </div>
     );
   }
   if (field.type === "thank_you") {
     return (
       <div className="text-center">
-        <Check className="h-12 w-12 text-primary mx-auto mb-4" />
-        <h1 className="font-display text-5xl mb-3">{field.label}</h1>
-        {field.description && <p className="text-lg text-muted-foreground">{field.description}</p>}
+        <Check className="h-12 w-12 mx-auto mb-4" style={{ color: `hsl(${primary})` }} />
+        <h1 className="text-5xl mb-3 font-semibold" style={headingStyle}>{field.label}</h1>
+        {field.description && <p className="text-lg opacity-70">{field.description}</p>}
       </div>
     );
   }
 
   const Header = (
     <div className="mb-6">
-      <p className="text-sm text-muted-foreground mb-2">Pergunta {index + 1} {field.required && <span className="text-destructive">*</span>}</p>
-      <h2 className="font-display text-3xl md:text-4xl leading-tight mb-2">{field.label}</h2>
-      {field.description && <p className="text-muted-foreground">{field.description}</p>}
+      <p className="text-sm opacity-60 mb-2">Pergunta {index + 1} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
+      <h2 className="text-3xl md:text-4xl leading-tight mb-2 font-semibold" style={headingStyle}>{field.label}</h2>
+      {field.description && <p className="opacity-70">{field.description}</p>}
     </div>
   );
 
@@ -536,16 +540,21 @@ const FileUpload = ({ value, onChange, formId }: { value: any; onChange: (v: any
   );
 };
 
-const ThankYou = ({ form }: any) => (
-  <div className="min-h-screen flex items-center justify-center p-6">
-    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }} className="text-center max-w-lg">
-      <div className="h-16 w-16 rounded-full bg-primary mx-auto mb-6 flex items-center justify-center">
-        <Check className="h-8 w-8 text-primary-foreground" />
-      </div>
-      <h1 className="font-display text-5xl mb-3">{form.settings?.thankYouMessage || "Obrigado!"}</h1>
-      <p className="text-muted-foreground">Sua resposta foi registrada com sucesso.</p>
-    </motion.div>
-  </div>
-);
+const ThankYou = ({ form }: any) => {
+  const theme = normalizeTheme(form?.theme);
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6" style={{ fontFamily: `"${theme.font.body}", system-ui, sans-serif` }}>
+      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }} className="text-center max-w-lg">
+        <div className="h-16 w-16 rounded-full mx-auto mb-6 flex items-center justify-center" style={{ background: `hsl(${theme.primary})` }}>
+          <Check className="h-8 w-8 text-white" />
+        </div>
+        <h1 className="text-5xl mb-3 font-semibold" style={{ fontFamily: `"${theme.font.heading}", system-ui, sans-serif` }}>
+          {form.settings?.thankYouMessage || "Obrigado!"}
+        </h1>
+        <p className="opacity-70">Sua resposta foi registrada com sucesso.</p>
+      </motion.div>
+    </div>
+  );
+};
 
 export default FormPublic;

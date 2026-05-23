@@ -228,8 +228,13 @@ const FormEditor = () => {
             <DesignPanel
               theme={normalizeTheme(form.theme)}
               onChange={async (newTheme) => {
-                setForm({ ...form, theme: newTheme });
-                await supabase.from("forms").update({ theme: newTheme as any }).eq("id", form.id);
+                setForm((p: any) => ({ ...p, theme: newTheme }));
+                const { error } = await supabase
+                  .from("forms")
+                  .update({ theme: newTheme as any })
+                  .eq("id", form.id)
+                  .eq("owner_id", user!.id);
+                if (error) toast.error("Não foi possível salvar o design");
               }}
             />
           </aside>
