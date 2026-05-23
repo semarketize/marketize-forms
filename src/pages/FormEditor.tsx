@@ -18,8 +18,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building } from "lucide-react";
-import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, normalizeTheme } from "@/lib/forms";
+import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, AlignCenter, AlignRight, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building, Palette } from "lucide-react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, normalizeTheme, Theme, RADIUS_MAP } from "@/lib/forms";
 import { PRESET_OPTIONS_BY_TYPE } from "@/lib/presetOptions";
 import { DesignPanel } from "@/components/form-design/DesignPanel";
 import { ColorPicker } from "@/components/form-design/ColorPicker";
@@ -63,6 +64,20 @@ const FormEditor = () => {
   }, [id, user]);
 
   const updateForm = (patch: Partial<any>) => setForm((p: any) => ({ ...p, ...patch }));
+
+  const updateTheme = useCallback(async (patch: Partial<Theme>) => {
+    if (!form || !user) return;
+    const current = normalizeTheme(form.theme);
+    const next: Theme = {
+      ...current,
+      ...patch,
+      button: patch.button ? { ...current.button, ...patch.button } : current.button,
+    };
+    setForm((p: any) => ({ ...p, theme: next }));
+    const { error } = await supabase.from("forms").update({ theme: next as any })
+      .eq("id", form.id).eq("owner_id", user.id);
+    if (error) toast.error("Não foi possível salvar a aparência");
+  }, [form, user]);
 
   const addField = async (type: FieldType) => {
     if (!id || !user) return;
@@ -220,7 +235,7 @@ const FormEditor = () => {
           {/* Right: properties */}
           <aside className="border-l border-border bg-card overflow-y-auto">
             {selected ? (
-              <FieldProperties field={selected} fields={fields} onChange={(patch) => updateField(selected.id, patch)} />
+              <FieldProperties field={selected} fields={fields} theme={normalizeTheme(form.theme)} onChangeTheme={updateTheme} onChange={(patch) => updateField(selected.id, patch)} />
             ) : (
               <div className="p-6 text-center text-sm text-muted-foreground">Selecione um campo para editar</div>
             )}
@@ -307,7 +322,7 @@ const SortableFieldCard = ({ field, index, selected, onSelect, onDelete }: any) 
   );
 };
 
-const FieldProperties = ({ field, fields, onChange }: { field: FormField; fields: FormField[]; onChange: (p: Partial<FormField>) => void }) => {
+const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { field: FormField; fields: FormField[]; theme: Theme; onChange: (p: Partial<FormField>) => void; onChangeTheme: (patch: Partial<Theme>) => void }) => {
   const updateOption = (idx: number, patch: Partial<{ label: string; value: string }>) => {
     const next = [...field.options];
     next[idx] = { ...next[idx], ...patch };
@@ -318,6 +333,15 @@ const FieldProperties = ({ field, fields, onChange }: { field: FormField; fields
 
   const updateScore = (key: string, weight: number) => {
     onChange({ score_weights: { ...field.score_weights, [key]: weight } });
+  };
+
+  const align: "left" | "center" | "right" =
+    (field.validation as any)?.align ??
+    (["welcome", "thank_you", "section"].includes(field.type) ? "center" : "left");
+
+  const setAlign = (v: string) => {
+    if (!v) return;
+    onChange({ validation: { ...(field.validation || {}), align: v } as any });
   };
 
   return (
@@ -339,11 +363,65 @@ const FieldProperties = ({ field, fields, onChange }: { field: FormField; fields
         </div>
       )}
       {!["welcome", "thank_you", "section"].includes(field.type) && (
+
         <div className="flex items-center justify-between">
           <Label>Obrigatório</Label>
           <Switch checked={field.required} onCheckedChange={(v) => onChange({ required: v })} />
         </div>
       )}
+
+      <Separator />
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Palette className="h-3.5 w-3.5 text-primary" />
+          <Label className="text-xs uppercase tracking-wide">Layout & aparência</Label>
+        </div>
+
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1.5 block">Alinhamento do conteúdo</Label>
+          <ToggleGroup type="single" value={align} onValueChange={setAlign} className="justify-start">
+            <ToggleGroupItem value="left" aria-label="Alinhar à esquerda" className="h-8 w-8 p-0"><AlignLeft className="h-4 w-4" /></ToggleGroupItem>
+            <ToggleGroupItem value="center" aria-label="Centralizar" className="h-8 w-8 p-0"><AlignCenter className="h-4 w-4" /></ToggleGroupItem>
+            <ToggleGroupItem value="right" aria-label="Alinhar à direita" className="h-8 w-8 p-0"><AlignRight className="h-4 w-4" /></ToggleGroupItem>
+          </ToggleGroup>
+          <p className="text-[10px] text-muted-foreground mt-1">Aplica ao título, descrição e botão deste passo.</p>
+        </div>
+
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1.5 block">Cor do botão (tema)</Label>
+          <ColorPicker value={theme.primary} onChange={(v) => onChangeTheme({ primary: v })} />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label className="text-[11px] text-muted-foreground mb-1.5 block">Estilo</Label>
+            <Select value={theme.button.style} onValueChange={(v: any) => onChangeTheme({ button: { style: v } as any })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="solid">Sólido</SelectItem>
+                <SelectItem value="outline">Contorno</SelectItem>
+                <SelectItem value="soft">Suave</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-[11px] text-muted-foreground mb-1.5 block">Cantos</Label>
+            <Select value={theme.button.radius} onValueChange={(v: any) => onChangeTheme({ button: { radius: v } as any })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Reto</SelectItem>
+                <SelectItem value="sm">Leve</SelectItem>
+                <SelectItem value="md">Médio</SelectItem>
+                <SelectItem value="lg">Arredondado</SelectItem>
+                <SelectItem value="full">Pílula</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <p className="text-[10px] text-muted-foreground -mt-2">Cor e estilo aplicam ao tema inteiro do formulário.</p>
+      </div>
+
+
 
       {HAS_OPTIONS.includes(field.type) && (
         <div>

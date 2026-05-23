@@ -309,20 +309,28 @@ const FormPublic = ({ embed = false }: Props) => {
               {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
               <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
-              <div className="mt-8 flex items-center gap-3">
-                <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
-                  {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando</span></> : (
-                    <>
-                      {current.type === "welcome" ? "Começar" : isLast ? "Enviar" : "OK"}
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </>
-                  )}
-                </button>
-                {!["welcome"].includes(current.type) && (
-                  <span className="text-xs opacity-60">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
-                )}
-              </div>
+              {(() => {
+                const align = (current as any).validation?.align
+                  ?? (["welcome", "thank_you", "section"].includes(current.type) ? "center" : "left");
+                const justify = align === "center" ? "justify-center" : align === "right" ? "justify-end" : "justify-start";
+                return (
+                  <div className={cn("mt-8 flex items-center gap-3", justify)}>
+                    <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
+                      {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando</span></> : (
+                        <>
+                          {current.type === "welcome" ? "Começar" : isLast ? "Enviar" : "OK"}
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </>
+                      )}
+                    </button>
+                    {!["welcome"].includes(current.type) && (
+                      <span className="text-xs opacity-60">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
+
             {sideImage && fieldImage.layout === "right" && (
               <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
             )}
@@ -352,6 +360,11 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     fontFamily: `"${headingFont}", system-ui, sans-serif`,
   };
 
+  const align: "left" | "center" | "right" =
+    field.validation?.align ??
+    (["welcome", "thank_you", "section"].includes(field.type) ? "center" : "left");
+  const alignClass = align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left";
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey && field.type !== "long_text") {
       e.preventDefault(); onSubmit();
@@ -360,7 +373,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
 
   if (field.type === "welcome") {
     return (
-      <div className="text-center">
+      <div className={alignClass}>
         <h1 className="text-5xl md:text-6xl mb-4 leading-tight font-semibold" style={headingStyle}>{field.label}</h1>
         {field.description && <p className="text-lg opacity-70">{field.description}</p>}
       </div>
@@ -368,7 +381,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   }
   if (field.type === "section") {
     return (
-      <div className="text-center border-y border-current/10 py-12">
+      <div className={cn("border-y border-current/10 py-12", alignClass)}>
         <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Seção</p>
         <h2 className="text-4xl font-semibold" style={headingStyle}>{field.label}</h2>
       </div>
@@ -376,8 +389,8 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   }
   if (field.type === "thank_you") {
     return (
-      <div className="text-center">
-        <Check className="h-12 w-12 mx-auto mb-4" style={{ color: `hsl(${primary})` }} />
+      <div className={alignClass}>
+        <Check className={cn("h-12 w-12 mb-4", align === "center" && "mx-auto", align === "right" && "ml-auto")} style={{ color: `hsl(${primary})` }} />
         <h1 className="text-5xl mb-3 font-semibold" style={headingStyle}>{field.label}</h1>
         {field.description && <p className="text-lg opacity-70">{field.description}</p>}
       </div>
@@ -385,12 +398,13 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   }
 
   const Header = (
-    <div className="mb-6">
+    <div className={cn("mb-6", alignClass)}>
       <p className="text-sm opacity-60 mb-2">Pergunta {index + 1}{total ? ` de ${total}` : ""} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
       <h2 className="text-3xl md:text-4xl leading-tight mb-2 font-semibold" style={headingStyle}>{field.label}</h2>
       {field.description && <p className="opacity-70">{field.description}</p>}
     </div>
   );
+
 
   switch (field.type) {
     case "short_text":
