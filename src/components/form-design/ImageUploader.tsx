@@ -19,6 +19,11 @@ export const ImageUploader = ({ value, onChange, label = "Imagem", className }: 
 
   const handleFile = async (file: File) => {
     if (!user) return;
+    const allowed = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      toast.error("Formato não permitido (use PNG, JPEG, GIF ou WebP)");
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       toast.error("Imagem muito grande (máx 5MB)");
       return;
@@ -74,7 +79,7 @@ export const ImageUploader = ({ value, onChange, label = "Imagem", className }: 
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/png,image/jpeg,image/gif,image/webp"
         className="hidden"
         onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
       />
