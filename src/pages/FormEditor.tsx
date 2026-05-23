@@ -22,6 +22,7 @@ import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkle
 import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, normalizeTheme } from "@/lib/forms";
 import { PRESET_OPTIONS_BY_TYPE } from "@/lib/presetOptions";
 import { DesignPanel } from "@/components/form-design/DesignPanel";
+import { ColorPicker } from "@/components/form-design/ColorPicker";
 import { LivePreview } from "@/components/form-design/LivePreview";
 import { ImageUploader } from "@/components/form-design/ImageUploader";
 import { cn } from "@/lib/utils";
@@ -630,11 +631,12 @@ const SettingsTab = ({ form, updateForm, onSave, saving }: any) => (
           <Switch checked={form.settings?.showProgress !== false} onCheckedChange={(v) => updateForm({ settings: { ...form.settings, showProgress: v } })} />
         </div>
         <div className="space-y-2">
-          <Label>Cor primária (HSL)</Label>
-          <div className="flex gap-2 items-center">
-            <Input value={form.theme?.primary || ""} onChange={(e) => updateForm({ theme: { ...form.theme, primary: e.target.value } })} placeholder="243 82% 62%" />
-            <div className="h-9 w-9 rounded-md border border-border" style={{ backgroundColor: `hsl(${form.theme?.primary || "243 82% 62%"})` }} />
-          </div>
+          <Label>Cor primária</Label>
+          <ColorPicker
+            value={form.theme?.primary || "243 82% 62%"}
+            onChange={(v) => updateForm({ theme: { ...form.theme, primary: v } })}
+          />
+          <p className="text-xs text-muted-foreground">Clique no quadrado para escolher ou digite o código hexadecimal.</p>
         </div>
         <Button onClick={onSave} disabled={saving} className="w-full">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar ajustes"}
