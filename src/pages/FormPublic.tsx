@@ -97,10 +97,10 @@ const FormPublic = ({ embed = false }: Props) => {
     setError(null);
   };
 
-  const validate = (): boolean => {
-    if (!current.required && (answers[current.id] == null || answers[current.id] === "")) return true;
+  const validate = (overrideValue?: any): boolean => {
     if (["welcome", "thank_you", "section"].includes(current.type)) return true;
-    const a = answers[current.id];
+    const a = overrideValue !== undefined ? overrideValue : answers[current.id];
+    if (!current.required && (a == null || a === "")) return true;
     if (current.required && (a == null || a === "" || (Array.isArray(a) && a.length === 0))) {
       setError("Esta resposta é obrigatória");
       return false;
@@ -128,13 +128,16 @@ const FormPublic = ({ embed = false }: Props) => {
   };
 
 
-  const next = async () => {
-    if (!validate()) return;
+  const next = async (overrideValue?: any) => {
+    if (!validate(overrideValue)) return;
     if (current.type === "thank_you" || isLast) {
       await submit();
       return;
     }
-    const n = nextFieldIndex(fields, idx, answers);
+    // Use override for branching logic so stale state doesn't break "jump_to" rules
+    const effectiveAnswers =
+      overrideValue !== undefined ? { ...answers, [current.id]: overrideValue } : answers;
+    const n = nextFieldIndex(fields, idx, effectiveAnswers);
     if (n >= fields.length) await submit();
     else setIdx(n);
   };
@@ -273,8 +276,15 @@ const FormPublic = ({ embed = false }: Props) => {
       )}
 
       {form.settings?.showProgress !== false && (
-        <div className="h-1 bg-black/10 relative z-10">
-          <motion.div className="h-full" style={{ background: `hsl(${theme.primary})` }} initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.3 }} />
+        <div className="relative z-10">
+          <div className="h-1 bg-black/10">
+            <motion.div className="h-full" style={{ background: `hsl(${theme.primary})` }} initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }} />
+          </div>
+          {!["welcome", "thank_you"].includes(current.type) && (
+            <p className="text-[11px] opacity-60 px-4 pt-1.5 text-right">
+              {isLast ? "Última pergunta ✨" : progress >= 67 ? "Quase lá!" : progress >= 34 ? "Você está indo bem" : "Vamos começar 🚀"}
+            </p>
+          )}
         </div>
       )}
 
@@ -297,7 +307,7 @@ const FormPublic = ({ embed = false }: Props) => {
             )}
             <div>
               {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
-              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} headingFont={theme.font.heading} primary={theme.primary} />
+              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               <div className="mt-8 flex items-center gap-3">
                 <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
@@ -334,7 +344,7 @@ const FormPublic = ({ embed = false }: Props) => {
   );
 };
 
-const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, primary }: any) => {
+const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, headingFont, primary }: any) => {
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   useEffect(() => { inputRef.current?.focus(); }, [field.id]);
 
@@ -376,7 +386,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
 
   const Header = (
     <div className="mb-6">
-      <p className="text-sm opacity-60 mb-2">Pergunta {index + 1} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
+      <p className="text-sm opacity-60 mb-2">Pergunta {index + 1}{total ? ` de ${total}` : ""} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
       <h2 className="text-3xl md:text-4xl leading-tight mb-2 font-semibold" style={headingStyle}>{field.label}</h2>
       {field.description && <p className="opacity-70">{field.description}</p>}
     </div>
@@ -434,7 +444,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
         <div>{Header}
           <div className="space-y-2">
             {field.options.map((opt: any, i: number) => (
-              <button key={opt.id} onClick={() => { onChange(opt.value); setTimeout(onSubmit, 200); }}
+              <button key={opt.id} onClick={() => { onChange(opt.value); setTimeout(() => onSubmit(opt.value), 200); }}
                 className={cn("w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-3 group",
                   value === opt.value ? "border-primary bg-primary-soft" : "border-border hover:border-primary/50 hover:bg-muted/40")}>
                 <span className="h-6 w-6 rounded-md border-2 border-current flex items-center justify-center text-xs font-medium opacity-60">{String.fromCharCode(65 + i)}</span>
@@ -473,7 +483,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
         <div>{Header}
           <div className="grid grid-cols-2 gap-3">
             {[{ v: "yes", l: "Sim" }, { v: "no", l: "Não" }].map((o) => (
-              <button key={o.v} onClick={() => { onChange(o.v); setTimeout(onSubmit, 200); }}
+              <button key={o.v} onClick={() => { onChange(o.v); setTimeout(() => onSubmit(o.v), 200); }}
                 className={cn("p-6 rounded-xl border-2 text-lg font-medium transition-all",
                   value === o.v ? "border-primary bg-primary-soft" : "border-border hover:border-primary/50")}>{o.l}</button>
             ))}
@@ -499,7 +509,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
         <div>{Header}
           <div className="grid grid-cols-11 gap-1.5">
             {Array.from({ length: 11 }).map((_, i) => (
-              <button key={i} onClick={() => { onChange(i); setTimeout(onSubmit, 200); }}
+              <button key={i} onClick={() => { onChange(i); setTimeout(() => onSubmit(i), 200); }}
                 className={cn("aspect-square rounded-lg border-2 font-medium transition-all",
                   value === i ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{i}</button>
             ))}
@@ -516,7 +526,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
             {Array.from({ length: max - min + 1 }).map((_, i) => {
               const v = min + i;
               return (
-                <button key={v} onClick={() => { onChange(v); setTimeout(onSubmit, 200); }}
+                <button key={v} onClick={() => { onChange(v); setTimeout(() => onSubmit(v), 200); }}
                   className={cn("h-12 w-12 rounded-lg border-2 font-medium",
                     value === v ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{v}</button>
               );

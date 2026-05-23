@@ -1,55 +1,46 @@
-# Modal "Ajustar com IA" — versão conversacional e granular
+# Fluidez no preenchimento — corrigir bug de validação e dar estímulos pra chegar até o fim
 
-## Problemas atuais
-- Modal mostra um "diff bruto" pouco visual e sem hierarquia.
-- Quando a IA muda mais coisas do que pedimos, não dá pra reclamar — só Aplicar ou Voltar.
-- Não dá pra mirar num campo específico; toda alteração é no formulário inteiro.
+## 1. Bug: "campo obrigatório" aparece no primeiro clique de escolha única
 
-## Objetivo
-Transformar o diálogo em uma conversa de refinamento, com escopo claro (formulário todo ou um campo) e visual mais polido.
+### Causa
+Em `src/pages/FormPublic.tsx`, campos como `multiple_choice`, `dropdown`, `yes_no`, etc. fazem:
 
-## Mudanças
+```tsx
+onClick={() => { onChange(opt.value); setTimeout(onSubmit, 200); }}
+```
 
-### 1. Escopo do ajuste (no topo do modal)
-Dois modos selecionáveis em pílulas:
-- **Formulário todo** (atual) — reescreve a estrutura completa.
-- **Campo específico** — usuário escolhe um campo do formulário num seletor; a IA só altera aquele campo (label, tipo, opções, obrigatório, descrição, lógica). Os demais ficam intactos.
+`onChange` chama `setAnswer` (que faz `setAnswers(...)`), mas o `onSubmit` (= função `next`) executa com a **closure antiga** — ainda lê `answers[current.id]` como vazio. Resultado: na 1ª seleção a `validate()` falha e mostra "Esta resposta é obrigatória"; na 2ª seleção o componente já re-renderizou com o valor da 1ª, então passa.
 
-Quando aberto a partir do botão de um card de campo (futuro botão "✨" no campo, opcional nesta entrega), já vem pré-selecionado o campo específico.
+### Correção
+Tornar a validação e o avanço **independentes do state**: receber o valor explicitamente.
 
-### 2. Chat de refinamento (substitui o fluxo "Voltar / Aplicar")
-Após a primeira proposta da IA, o modal vira um chat:
-- Histórico de mensagens (user / assistant) com a proposta atual sempre visível ao lado/abaixo como "preview".
-- Caixa de texto fixa no rodapé com placeholder: *"Não gostei do campo X, mantenha só os outros"* / *"Tire o campo de orçamento"* / *"Refaça só a pergunta 3"*.
-- Botões de feedback rápido em cada mudança proposta: **Manter / Descartar** (✓ / ✕). Descartar individualmente remove só aquela alteração da proposta antes de aplicar — sem nova chamada à IA.
-- Botão **"Refinar com IA"** envia o feedback textual + a proposta atual + lista de mudanças descartadas pelo usuário pra IA gerar uma nova versão.
-- Botão **"Aplicar tudo"** confirma e salva.
+- Refatorar `validate()` para aceitar um valor opcional: `validate(overrideValue?: any)`. Se passado, usa esse valor em vez de `answers[current.id]`.
+- Refatorar `next()` para aceitar `overrideValue` e passar adiante.
+- Em todos os botões que fazem auto-advance (`multiple_choice`, `dropdown`, presets de qualificação, `yes_no`, `rating`, `nps`, `scale`), passar o valor selecionado direto para `onSubmit`:
+  ```tsx
+  onClick={() => { onChange(opt.value); setTimeout(() => onSubmit(opt.value), 200); }}
+  ```
+- Ajustar `setAnswer` para também limpar erro (já faz). Garantir que ao selecionar qualquer opção em campo obrigatório o erro suma imediatamente, mesmo sem auto-advance.
 
-### 3. Visual mais polido do diff
-Substituir a `Card` simples por uma lista agrupada:
-- Seção **Adicionados** (verde suave, ícone +)
-- Seção **Removidos** (vermelho suave, ícone −, riscado)
-- Seção **Mantidos** (colapsada por padrão, mostrar "+ N campos mantidos")
-- Cada item mostra: número de ordem, ícone do tipo de campo (do `FIELD_LIBRARY`), label, badge do tipo, e ✓/✕ para aceitar/descartar individualmente.
-- Mudanças de título/descrição do formulário aparecem como itens próprios no topo, também descartáveis.
+## 2. Fluidez — estímulos pra chegar até o final
 
-### 4. Edge function `generate-form` (modo tweak)
-Adicionar contexto extra na chamada:
-- `scope`: `"form" | "field"`
-- `targetFieldId`: quando scope = field
-- `conversationHistory`: array com `{role, content}` de toda a conversa
-- `previousProposal`: a última proposta que a IA gerou
-- `rejectedChanges`: lista de alterações que o usuário descartou (para a IA não repeti-las)
+Mudanças pequenas, sem reescrever o fluxo:
 
-System prompt atualizado pra: respeitar escopo, considerar histórico, evitar mudanças não pedidas, e responder com uma breve frase de explicação além da estrutura (mostrada no chat como mensagem do assistant).
+- **Feedback visual ao selecionar**: micro-animação (escala leve + glow) no botão escolhido antes de avançar — usa só Tailwind/CSS, sem libs novas.
+- **Transição entre perguntas**: fade + slide leve ao trocar de `idx` (já temos `framer-motion`/`tailwindcss-animate` no projeto — verificar e usar o que estiver disponível).
+- **Indicador de progresso mais motivador**: na barra de progresso já existente, adicionar texto contextual:
+  - até 33%: "Vamos começar 🚀"
+  - 34–66%: "Você está indo bem"
+  - 67–99%: "Quase lá!"
+  - última pergunta: "Última pergunta ✨"
+- **Contador "X de Y"** ao lado de "Pergunta N" para dar previsibilidade.
+- **Botão "Continuar" com hover/active mais responsivo** (escala 0.98 no active).
+- **Atalho Enter** já existe para texto — garantir que também funcione em `rating`/`scale` (selecionar com teclas 1-9).
+
+## 3. Fora do escopo
+- Gamificação pesada (badges, confete) — pode ser passo futuro se você quiser.
+- Salvar progresso parcial / reabrir formulário no meio (precisa de tabela/lógica nova).
+- Validação inline em tempo real para texto (email/CPF) enquanto digita — hoje valida só ao avançar; manter assim por enquanto.
 
 ## Arquivos
-- **edit** `src/components/form-ai/AITweakDialog.tsx` — reescrita completa pro novo fluxo conversacional.
-- **new** `src/components/form-ai/ChangeList.tsx` — lista de mudanças agrupada com aceitar/descartar.
-- **edit** `supabase/functions/generate-form/index.ts` — aceitar scope, histórico, proposta anterior e rejeições.
-- **edit** `src/pages/FormEditor.tsx` — passar prop opcional `initialTargetFieldId` quando o modal for aberto a partir de um campo (botão "✨" no card de campo fica como melhoria opcional desta entrega).
-
-## Fora do escopo
-- Streaming de tokens no chat (mantém request/response normal).
-- Histórico persistente da conversa entre sessões — vive só enquanto o modal está aberto.
-- Undo após aplicar (já existe versionamento básico no projeto).
+- **edit** `src/pages/FormPublic.tsx` — fix do validate/next + micro-melhorias de UX.
