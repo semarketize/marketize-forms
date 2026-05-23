@@ -276,8 +276,15 @@ const FormPublic = ({ embed = false }: Props) => {
       )}
 
       {form.settings?.showProgress !== false && (
-        <div className="h-1 bg-black/10 relative z-10">
-          <motion.div className="h-full" style={{ background: `hsl(${theme.primary})` }} initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.3 }} />
+        <div className="relative z-10">
+          <div className="h-1 bg-black/10">
+            <motion.div className="h-full" style={{ background: `hsl(${theme.primary})` }} initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }} />
+          </div>
+          {!["welcome", "thank_you"].includes(current.type) && (
+            <p className="text-[11px] opacity-60 px-4 pt-1.5 text-right">
+              {isLast ? "Última pergunta ✨" : progress >= 67 ? "Quase lá!" : progress >= 34 ? "Você está indo bem" : "Vamos começar 🚀"}
+            </p>
+          )}
         </div>
       )}
 
