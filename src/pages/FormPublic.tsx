@@ -519,7 +519,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
             {Array.from({ length: max - min + 1 }).map((_, i) => {
               const v = min + i;
               return (
-                <button key={v} onClick={() => { onChange(v); setTimeout(onSubmit, 200); }}
+                <button key={v} onClick={() => { onChange(v); setTimeout(() => onSubmit(v), 200); }}
                   className={cn("h-12 w-12 rounded-lg border-2 font-medium",
                     value === v ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{v}</button>
               );
