@@ -7,7 +7,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, FileText, ExternalLink } from "lucide-react";
+import { Plus, FileText, ExternalLink, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 const Forms = () => {
@@ -50,9 +50,14 @@ const Forms = () => {
             <h1 className="font-display text-4xl mb-2">Formulários</h1>
             <p className="text-muted-foreground">Crie e gerencie seus formulários de captação.</p>
           </div>
-          <Button onClick={createForm} size="lg" className="shadow-glow">
-            <Plus className="mr-2 h-4 w-4" /> Novo formulário
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={createForm} size="lg" variant="outline">
+              <Plus className="mr-2 h-4 w-4" /> Novo formulário
+            </Button>
+            <Button asChild size="lg" className="shadow-glow">
+              <Link to="/forms/new-ai"><Sparkles className="mr-2 h-4 w-4" /> Criar com IA</Link>
+            </Button>
+          </div>
         </div>
 
         {loading ? (
@@ -64,7 +69,10 @@ const Forms = () => {
             </div>
             <h2 className="font-display text-2xl mb-2">Nenhum formulário ainda</h2>
             <p className="text-muted-foreground mb-6">Crie seu primeiro formulário e comece a capturar leads.</p>
-            <Button onClick={createForm}><Plus className="mr-2 h-4 w-4" /> Criar primeiro formulário</Button>
+            <div className="flex gap-2 justify-center">
+              <Button onClick={createForm} variant="outline"><Plus className="mr-2 h-4 w-4" /> Em branco</Button>
+              <Button asChild><Link to="/forms/new-ai"><Sparkles className="mr-2 h-4 w-4" /> Criar com IA</Link></Button>
+            </div>
           </Card>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
