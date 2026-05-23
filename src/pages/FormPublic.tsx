@@ -386,7 +386,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
 
   const Header = (
     <div className="mb-6">
-      <p className="text-sm opacity-60 mb-2">Pergunta {index + 1} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
+      <p className="text-sm opacity-60 mb-2">Pergunta {index + 1}{total ? ` de ${total}` : ""} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
       <h2 className="text-3xl md:text-4xl leading-tight mb-2 font-semibold" style={headingStyle}>{field.label}</h2>
       {field.description && <p className="opacity-70">{field.description}</p>}
     </div>
