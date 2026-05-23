@@ -94,18 +94,35 @@ const FormPublic = ({ embed = false }: Props) => {
   };
 
   const validate = (): boolean => {
-    if (!current.required) return true;
+    if (!current.required && (answers[current.id] == null || answers[current.id] === "")) return true;
     if (["welcome", "thank_you", "section"].includes(current.type)) return true;
     const a = answers[current.id];
-    if (a == null || a === "" || (Array.isArray(a) && a.length === 0)) {
+    if (current.required && (a == null || a === "" || (Array.isArray(a) && a.length === 0))) {
       setError("Esta resposta é obrigatória");
       return false;
     }
     if (current.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(a))) {
       setError("Email inválido"); return false;
     }
+    if (current.type === "cpf" && !isValidCPF(String(a))) {
+      setError("CPF inválido"); return false;
+    }
+    if (current.type === "cnpj" && !isValidCNPJ(String(a))) {
+      setError("CNPJ inválido"); return false;
+    }
+    if (current.type === "cep" && !isValidCEP(String(a))) {
+      setError("CEP inválido"); return false;
+    }
+    if (current.type === "birth_date" && !isValidBirth(String(a))) {
+      setError("Data inválida"); return false;
+    }
+    if (current.type === "phone") {
+      const digits = String(a).replace(/\D/g, "");
+      if (digits.length < 8) { setError("Telefone inválido"); return false; }
+    }
     return true;
   };
+
 
   const next = async () => {
     if (!validate()) return;
