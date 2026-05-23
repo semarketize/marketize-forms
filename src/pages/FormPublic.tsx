@@ -9,6 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, ArrowRight, ArrowDown, Check, Star, AlertCircle } from "lucide-react";
 import { FormField, computeScore, nextFieldIndex, normalizeTheme, Theme, RADIUS_MAP } from "@/lib/forms";
 import { FONTS } from "@/lib/themePresets";
+import { isValidCPF, isValidCNPJ, isValidCEP, isValidBirth } from "@/lib/masks";
+import {
+  PhoneField, CPFField, CNPJField, CEPField, BirthDateField, CurrencyField,
+} from "@/components/form-fields/MaskedFields";
 import { cn } from "@/lib/utils";
 
 interface Props { embed?: boolean }
@@ -94,18 +98,35 @@ const FormPublic = ({ embed = false }: Props) => {
   };
 
   const validate = (): boolean => {
-    if (!current.required) return true;
+    if (!current.required && (answers[current.id] == null || answers[current.id] === "")) return true;
     if (["welcome", "thank_you", "section"].includes(current.type)) return true;
     const a = answers[current.id];
-    if (a == null || a === "" || (Array.isArray(a) && a.length === 0)) {
+    if (current.required && (a == null || a === "" || (Array.isArray(a) && a.length === 0))) {
       setError("Esta resposta é obrigatória");
       return false;
     }
     if (current.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(a))) {
       setError("Email inválido"); return false;
     }
+    if (current.type === "cpf" && !isValidCPF(String(a))) {
+      setError("CPF inválido"); return false;
+    }
+    if (current.type === "cnpj" && !isValidCNPJ(String(a))) {
+      setError("CNPJ inválido"); return false;
+    }
+    if (current.type === "cep" && !isValidCEP(String(a))) {
+      setError("CEP inválido"); return false;
+    }
+    if (current.type === "birth_date" && !isValidBirth(String(a))) {
+      setError("Data inválida"); return false;
+    }
+    if (current.type === "phone") {
+      const digits = String(a).replace(/\D/g, "");
+      if (digits.length < 8) { setError("Telefone inválido"); return false; }
+    }
     return true;
   };
+
 
   const next = async () => {
     if (!validate()) return;
@@ -364,7 +385,6 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
   switch (field.type) {
     case "short_text":
     case "email":
-    case "phone":
     case "number":
       return (
         <div>{Header}
@@ -373,6 +393,28 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
             className="text-2xl h-14 border-0 border-b-2 border-border rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary" />
         </div>
       );
+    case "phone":
+      return (
+        <div>{Header}
+          <PhoneField
+            value={value || ""}
+            defaultCountry={field.validation?.country || "BR"}
+            onChange={onChange}
+            onSubmit={onSubmit}
+            autoFocus
+          />
+        </div>
+      );
+    case "cpf":
+      return <div>{Header}<CPFField value={value || ""} onChange={onChange} onSubmit={onSubmit} placeholder={field.placeholder} /></div>;
+    case "cnpj":
+      return <div>{Header}<CNPJField value={value || ""} onChange={onChange} onSubmit={onSubmit} placeholder={field.placeholder} /></div>;
+    case "cep":
+      return <div>{Header}<CEPField value={value || ""} onChange={onChange} onSubmit={onSubmit} placeholder={field.placeholder} /></div>;
+    case "birth_date":
+      return <div>{Header}<BirthDateField value={value || ""} onChange={onChange} onSubmit={onSubmit} placeholder={field.placeholder} /></div>;
+    case "currency":
+      return <div>{Header}<CurrencyField value={value || ""} currency={field.validation?.currency || "BRL"} onChange={onChange} onSubmit={onSubmit} /></div>;
     case "long_text":
       return (
         <div>{Header}
@@ -382,6 +424,12 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
       );
     case "multiple_choice":
     case "dropdown":
+    case "age_range":
+    case "state_br":
+    case "region_br":
+    case "revenue_range":
+    case "seniority":
+    case "company_size":
       return (
         <div>{Header}
           <div className="space-y-2">

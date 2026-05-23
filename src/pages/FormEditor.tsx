@@ -18,15 +18,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 } from "lucide-react";
+import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building } from "lucide-react";
 import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, normalizeTheme } from "@/lib/forms";
+import { PRESET_OPTIONS_BY_TYPE } from "@/lib/presetOptions";
 import { DesignPanel } from "@/components/form-design/DesignPanel";
 import { LivePreview } from "@/components/form-design/LivePreview";
 import { ImageUploader } from "@/components/form-design/ImageUploader";
 import { cn } from "@/lib/utils";
 import { AITweakDialog } from "@/components/form-ai/AITweakDialog";
 
-const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 };
+const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building };
 
 const FormEditor = () => {
   const { id } = useParams();
@@ -64,11 +65,15 @@ const FormEditor = () => {
 
   const addField = async (type: FieldType) => {
     if (!id || !user) return;
-    // 🔒 Confirma ownership do form antes de inserir field (defense in depth)
     const { data: ownCheck } = await supabase
       .from("forms").select("id").eq("id", id).eq("owner_id", user.id).maybeSingle();
     if (!ownCheck) { toast.error("Acesso negado"); return; }
     const defaults = defaultFieldValues(type);
+    // Preenche opções para tipos de qualificação prontos
+    const presetFactory = PRESET_OPTIONS_BY_TYPE[type as string];
+    if (presetFactory && (!defaults.options || defaults.options.length === 0)) {
+      defaults.options = presetFactory();
+    }
     const position = fields.length;
     const { data, error } = await supabase.from("form_fields").insert({
       form_id: id, type, position, ...defaults,

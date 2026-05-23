@@ -2,7 +2,11 @@ export type FieldType =
   | "welcome" | "thank_you" | "section"
   | "short_text" | "long_text" | "email" | "phone" | "number"
   | "multiple_choice" | "checkboxes" | "dropdown" | "yes_no"
-  | "date" | "file_upload" | "rating" | "nps" | "scale";
+  | "date" | "file_upload" | "rating" | "nps" | "scale"
+  // Mascarados / formatados
+  | "currency" | "cpf" | "cnpj" | "cep" | "birth_date"
+  // Qualificação pronta
+  | "age_range" | "state_br" | "region_br" | "revenue_range" | "seniority" | "company_size";
 
 export interface FieldOption {
   id: string;
@@ -101,13 +105,26 @@ export const FIELD_LIBRARY: { type: FieldType; label: string; icon: string; grou
   { type: "short_text", label: "Texto curto", icon: "Type", group: "Básicos" },
   { type: "long_text", label: "Texto longo", icon: "AlignLeft", group: "Básicos" },
   { type: "email", label: "Email", icon: "Mail", group: "Básicos" },
-  { type: "phone", label: "Telefone", icon: "Phone", group: "Básicos" },
+  { type: "phone", label: "Telefone (com bandeira)", icon: "Phone", group: "Básicos" },
   { type: "number", label: "Número", icon: "Hash", group: "Básicos" },
 
   { type: "multiple_choice", label: "Múltipla escolha", icon: "CircleDot", group: "Escolha" },
   { type: "checkboxes", label: "Caixas de seleção", icon: "CheckSquare", group: "Escolha" },
   { type: "dropdown", label: "Lista suspensa", icon: "ChevronDown", group: "Escolha" },
   { type: "yes_no", label: "Sim ou Não", icon: "ToggleLeft", group: "Escolha" },
+
+  { type: "cpf", label: "CPF", icon: "IdCard", group: "Identificação" },
+  { type: "cnpj", label: "CNPJ", icon: "Building2", group: "Identificação" },
+  { type: "cep", label: "CEP", icon: "MapPin", group: "Identificação" },
+  { type: "birth_date", label: "Data de nascimento", icon: "Cake", group: "Identificação" },
+  { type: "currency", label: "Valor monetário", icon: "DollarSign", group: "Identificação" },
+
+  { type: "age_range", label: "Faixa etária", icon: "Users", group: "Qualificação" },
+  { type: "state_br", label: "Estado (BR)", icon: "Map", group: "Qualificação" },
+  { type: "region_br", label: "Região (BR)", icon: "Compass", group: "Qualificação" },
+  { type: "revenue_range", label: "Faixa de faturamento", icon: "TrendingUp", group: "Qualificação" },
+  { type: "seniority", label: "Cargo / Senioridade", icon: "Briefcase", group: "Qualificação" },
+  { type: "company_size", label: "Tamanho da empresa", icon: "Building", group: "Qualificação" },
 
   { type: "date", label: "Data", icon: "Calendar", group: "Avançados" },
   { type: "file_upload", label: "Upload de arquivo", icon: "Upload", group: "Avançados" },
@@ -120,8 +137,14 @@ export const FIELD_LABELS: Record<FieldType, string> = Object.fromEntries(
   FIELD_LIBRARY.map((f) => [f.type, f.label])
 ) as Record<FieldType, string>;
 
-export const HAS_OPTIONS: FieldType[] = ["multiple_choice", "checkboxes", "dropdown"];
-export const SCOREABLE: FieldType[] = ["multiple_choice", "checkboxes", "dropdown", "yes_no", "rating", "nps", "scale"];
+export const HAS_OPTIONS: FieldType[] = [
+  "multiple_choice", "checkboxes", "dropdown",
+  "age_range", "state_br", "region_br", "revenue_range", "seniority", "company_size",
+];
+export const SCOREABLE: FieldType[] = [
+  "multiple_choice", "checkboxes", "dropdown", "yes_no", "rating", "nps", "scale",
+  "age_range", "state_br", "region_br", "revenue_range", "seniority", "company_size",
+];
 
 export const STAGES = [
   { value: "new", label: "Novo", color: "bg-blue-500" },
@@ -163,7 +186,7 @@ export function defaultFieldValues(type: FieldType): Partial<FormField> {
     case "email":
       return { ...base, label: "Qual é o seu email?", placeholder: "voce@empresa.com", required: true };
     case "phone":
-      return { ...base, label: "Qual é o seu telefone?", placeholder: "(11) 99999-9999" };
+      return { ...base, label: "Qual é o seu telefone?", required: true, validation: { country: "BR" } };
     case "short_text":
       return { ...base, label: "Qual é o seu nome?" };
     case "long_text":
@@ -174,6 +197,30 @@ export function defaultFieldValues(type: FieldType): Partial<FormField> {
       return { ...base, label: "Selecione uma data" };
     case "file_upload":
       return { ...base, label: "Anexe um arquivo" };
+    // ----- Mascarados -----
+    case "cpf":
+      return { ...base, label: "Qual é o seu CPF?", placeholder: "000.000.000-00" };
+    case "cnpj":
+      return { ...base, label: "Qual é o CNPJ da empresa?", placeholder: "00.000.000/0000-00" };
+    case "cep":
+      return { ...base, label: "Qual é o seu CEP?", placeholder: "00000-000" };
+    case "birth_date":
+      return { ...base, label: "Qual é a sua data de nascimento?", placeholder: "DD/MM/AAAA" };
+    case "currency":
+      return { ...base, label: "Qual o valor?", placeholder: "R$ 0,00", validation: { currency: "BRL" } };
+    // ----- Qualificação com opções pré-definidas (preenchidas pelo editor) -----
+    case "age_range":
+      return { ...base, label: "Qual a sua faixa etária?" };
+    case "state_br":
+      return { ...base, label: "Em qual estado você está?" };
+    case "region_br":
+      return { ...base, label: "Em qual região do Brasil você está?" };
+    case "revenue_range":
+      return { ...base, label: "Qual o faturamento mensal da empresa?" };
+    case "seniority":
+      return { ...base, label: "Qual o seu cargo atual?" };
+    case "company_size":
+      return { ...base, label: "Quantas pessoas trabalham na empresa?" };
     default:
       return { ...base, label: "Pergunta" };
   }
