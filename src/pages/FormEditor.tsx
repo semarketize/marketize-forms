@@ -65,11 +65,15 @@ const FormEditor = () => {
 
   const addField = async (type: FieldType) => {
     if (!id || !user) return;
-    // 🔒 Confirma ownership do form antes de inserir field (defense in depth)
     const { data: ownCheck } = await supabase
       .from("forms").select("id").eq("id", id).eq("owner_id", user.id).maybeSingle();
     if (!ownCheck) { toast.error("Acesso negado"); return; }
     const defaults = defaultFieldValues(type);
+    // Preenche opções para tipos de qualificação prontos
+    const presetFactory = PRESET_OPTIONS_BY_TYPE[type as string];
+    if (presetFactory && (!defaults.options || defaults.options.length === 0)) {
+      defaults.options = presetFactory();
+    }
     const position = fields.length;
     const { data, error } = await supabase.from("form_fields").insert({
       form_id: id, type, position, ...defaults,
