@@ -370,6 +370,59 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
         </div>
       )}
 
+      <Separator />
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Palette className="h-3.5 w-3.5 text-primary" />
+          <Label className="text-xs uppercase tracking-wide">Layout & aparência</Label>
+        </div>
+
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1.5 block">Alinhamento do conteúdo</Label>
+          <ToggleGroup type="single" value={align} onValueChange={setAlign} className="justify-start">
+            <ToggleGroupItem value="left" aria-label="Alinhar à esquerda" className="h-8 w-8 p-0"><AlignLeft className="h-4 w-4" /></ToggleGroupItem>
+            <ToggleGroupItem value="center" aria-label="Centralizar" className="h-8 w-8 p-0"><AlignCenter className="h-4 w-4" /></ToggleGroupItem>
+            <ToggleGroupItem value="right" aria-label="Alinhar à direita" className="h-8 w-8 p-0"><AlignRight className="h-4 w-4" /></ToggleGroupItem>
+          </ToggleGroup>
+          <p className="text-[10px] text-muted-foreground mt-1">Aplica ao título, descrição e botão deste passo.</p>
+        </div>
+
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1.5 block">Cor do botão (tema)</Label>
+          <ColorPicker value={theme.primary} onChange={(v) => onChangeTheme({ primary: v })} />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label className="text-[11px] text-muted-foreground mb-1.5 block">Estilo</Label>
+            <Select value={theme.button.style} onValueChange={(v: any) => onChangeTheme({ button: { style: v } as any })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="solid">Sólido</SelectItem>
+                <SelectItem value="outline">Contorno</SelectItem>
+                <SelectItem value="soft">Suave</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label className="text-[11px] text-muted-foreground mb-1.5 block">Cantos</Label>
+            <Select value={theme.button.radius} onValueChange={(v: any) => onChangeTheme({ button: { radius: v } as any })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Reto</SelectItem>
+                <SelectItem value="sm">Leve</SelectItem>
+                <SelectItem value="md">Médio</SelectItem>
+                <SelectItem value="lg">Arredondado</SelectItem>
+                <SelectItem value="full">Pílula</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <p className="text-[10px] text-muted-foreground -mt-2">Cor e estilo aplicam ao tema inteiro do formulário.</p>
+      </div>
+
+
+
       {HAS_OPTIONS.includes(field.type) && (
         <div>
           <Label className="text-xs uppercase tracking-wide text-muted-foreground mb-2 block">Opções</Label>
