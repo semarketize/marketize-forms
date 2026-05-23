@@ -1,5 +1,7 @@
 // Generate forms with AI using Lovable AI Gateway
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
 
 const FIELD_TYPES = [
   "welcome", "thank_you", "section",
