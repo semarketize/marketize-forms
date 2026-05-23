@@ -32,7 +32,14 @@ MODO GERAÇÃO: Com base na conversa, gere o formulário completo chamando a fer
 
 const TWEAK_PROMPT = `${SYSTEM_PROMPT}
 
-MODO AJUSTE: Você receberá o formulário atual e uma instrução de ajuste. Gere a NOVA versão completa do formulário (não apenas o diff) chamando a ferramenta build_form.`;
+MODO AJUSTE: Você receberá o formulário atual e uma instrução de ajuste. Gere a NOVA versão completa do formulário (não apenas o diff) chamando a ferramenta build_form.
+
+REGRAS CRÍTICAS DE AJUSTE:
+- Faça SOMENTE o que foi pedido. Não reescreva campos, labels ou opções que não foram mencionados.
+- Preserve a ordem original dos campos quando possível.
+- Se houver histórico de conversa, considere todo o contexto e refine sobre a última proposta.
+- Se o usuário rejeitou mudanças anteriores, NÃO as repita.
+- Se o escopo for um campo específico, altere APENAS o campo indicado e mantenha TODOS os outros campos exatamente iguais ao formulário atual.`;
 
 const FORM_TOOL = {
   type: "function",
