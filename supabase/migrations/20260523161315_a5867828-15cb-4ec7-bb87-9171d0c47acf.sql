@@ -1,0 +1,11 @@
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'currency';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'cpf';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'cnpj';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'cep';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'birth_date';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'age_range';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'state_br';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'region_br';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'revenue_range';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'seniority';
+ALTER TYPE public.field_type ADD VALUE IF NOT EXISTS 'company_size';

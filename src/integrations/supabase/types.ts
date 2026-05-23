@@ -536,6 +536,17 @@ export type Database = {
         | "rating"
         | "nps"
         | "scale"
+        | "currency"
+        | "cpf"
+        | "cnpj"
+        | "cep"
+        | "birth_date"
+        | "age_range"
+        | "state_br"
+        | "region_br"
+        | "revenue_range"
+        | "seniority"
+        | "company_size"
       form_status: "draft" | "published" | "archived"
       lead_stage:
         | "new"
@@ -690,6 +701,17 @@ export const Constants = {
         "rating",
         "nps",
         "scale",
+        "currency",
+        "cpf",
+        "cnpj",
+        "cep",
+        "birth_date",
+        "age_range",
+        "state_br",
+        "region_br",
+        "revenue_range",
+        "seniority",
+        "company_size",
       ],
       form_status: ["draft", "published", "archived"],
       lead_stage: ["new", "contacted", "qualified", "proposal", "won", "lost"],
