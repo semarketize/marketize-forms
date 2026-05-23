@@ -18,15 +18,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 } from "lucide-react";
+import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building } from "lucide-react";
 import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, normalizeTheme } from "@/lib/forms";
+import { PRESET_OPTIONS_BY_TYPE } from "@/lib/presetOptions";
 import { DesignPanel } from "@/components/form-design/DesignPanel";
 import { LivePreview } from "@/components/form-design/LivePreview";
 import { ImageUploader } from "@/components/form-design/ImageUploader";
 import { cn } from "@/lib/utils";
 import { AITweakDialog } from "@/components/form-ai/AITweakDialog";
 
-const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3 };
+const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building };
 
 const FormEditor = () => {
   const { id } = useParams();
