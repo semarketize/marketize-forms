@@ -322,7 +322,7 @@ const SortableFieldCard = ({ field, index, selected, onSelect, onDelete }: any) 
   );
 };
 
-const FieldProperties = ({ field, fields, onChange }: { field: FormField; fields: FormField[]; onChange: (p: Partial<FormField>) => void }) => {
+const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { field: FormField; fields: FormField[]; theme: Theme; onChange: (p: Partial<FormField>) => void; onChangeTheme: (patch: Partial<Theme>) => void }) => {
   const updateOption = (idx: number, patch: Partial<{ label: string; value: string }>) => {
     const next = [...field.options];
     next[idx] = { ...next[idx], ...patch };
@@ -333,6 +333,15 @@ const FieldProperties = ({ field, fields, onChange }: { field: FormField; fields
 
   const updateScore = (key: string, weight: number) => {
     onChange({ score_weights: { ...field.score_weights, [key]: weight } });
+  };
+
+  const align: "left" | "center" | "right" =
+    (field.validation as any)?.align ??
+    (["welcome", "thank_you", "section"].includes(field.type) ? "center" : "left");
+
+  const setAlign = (v: string) => {
+    if (!v) return;
+    onChange({ validation: { ...(field.validation || {}), align: v } as any });
   };
 
   return (
@@ -354,6 +363,7 @@ const FieldProperties = ({ field, fields, onChange }: { field: FormField; fields
         </div>
       )}
       {!["welcome", "thank_you", "section"].includes(field.type) && (
+
         <div className="flex items-center justify-between">
           <Label>Obrigatório</Label>
           <Switch checked={field.required} onCheckedChange={(v) => onChange({ required: v })} />
