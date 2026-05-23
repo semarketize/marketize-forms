@@ -385,7 +385,6 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
   switch (field.type) {
     case "short_text":
     case "email":
-    case "phone":
     case "number":
       return (
         <div>{Header}
@@ -394,6 +393,28 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
             className="text-2xl h-14 border-0 border-b-2 border-border rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary" />
         </div>
       );
+    case "phone":
+      return (
+        <div>{Header}
+          <PhoneField
+            value={value || ""}
+            defaultCountry={field.validation?.country || "BR"}
+            onChange={onChange}
+            onSubmit={onSubmit}
+            autoFocus
+          />
+        </div>
+      );
+    case "cpf":
+      return <div>{Header}<CPFField value={value || ""} onChange={onChange} onSubmit={onSubmit} placeholder={field.placeholder} /></div>;
+    case "cnpj":
+      return <div>{Header}<CNPJField value={value || ""} onChange={onChange} onSubmit={onSubmit} placeholder={field.placeholder} /></div>;
+    case "cep":
+      return <div>{Header}<CEPField value={value || ""} onChange={onChange} onSubmit={onSubmit} placeholder={field.placeholder} /></div>;
+    case "birth_date":
+      return <div>{Header}<BirthDateField value={value || ""} onChange={onChange} onSubmit={onSubmit} placeholder={field.placeholder} /></div>;
+    case "currency":
+      return <div>{Header}<CurrencyField value={value || ""} currency={field.validation?.currency || "BRL"} onChange={onChange} onSubmit={onSubmit} /></div>;
     case "long_text":
       return (
         <div>{Header}
