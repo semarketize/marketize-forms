@@ -241,6 +241,20 @@ const FormEditor = () => {
 
       {tab === "share" && <ShareTab form={form} />}
       {tab === "settings" && <SettingsTab form={form} updateForm={updateForm} onSave={saveForm} saving={saving} />}
+
+      <AITweakDialog
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        form={{ id: form.id, title: form.title, description: form.description }}
+        fields={fields}
+        onApplied={async (newForm) => {
+          // refetch fields after AI replacement
+          const { data: fs } = await supabase.from("form_fields").select("*").eq("form_id", form.id).order("position");
+          setFields((fs || []) as any);
+          setSelectedId((fs && fs[0]?.id) || null);
+          setForm((p: any) => ({ ...p, title: newForm.title, description: newForm.description ?? null }));
+        }}
+      />
     </div>
   );
 };
