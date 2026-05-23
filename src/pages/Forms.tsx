@@ -25,6 +25,8 @@ const Forms = () => {
   const navigate = useNavigate();
   const [forms, setForms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingForm, setDeletingForm] = useState<any | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const load = async () => {
     if (!user) return;
@@ -45,6 +47,48 @@ const Forms = () => {
     if (error) { toast.error(error.message); return; }
     toast.success("Formulário criado!");
     navigate(`/forms/${data.id}/edit`);
+  };
+
+  const confirmDelete = (form: any) => {
+    setDeletingForm(form);
+  };
+
+  const deleteForm = async () => {
+    if (!deletingForm || !user) return;
+    setIsDeleting(true);
+    try {
+      const formId = deletingForm.id;
+
+      // Excluir respostas de submissões
+      const { data: submissions } = await supabase
+        .from("form_submissions")
+        .select("id")
+        .eq("form_id", formId);
+
+      if (submissions && submissions.length > 0) {
+        const submissionIds = submissions.map((s) => s.id);
+        await supabase.from("submission_answers").delete().in("submission_id", submissionIds);
+        await supabase.from("form_submissions").delete().in("id", submissionIds);
+      }
+
+      // Excluir leads
+      await supabase.from("leads").delete().eq("form_id", formId);
+
+      // Excluir campos do formulário
+      await supabase.from("form_fields").delete().eq("form_id", formId);
+
+      // Excluir o formulário
+      const { error } = await supabase.from("forms").delete().eq("id", formId).eq("owner_id", user.id);
+      if (error) throw error;
+
+      setForms((prev) => prev.filter((f) => f.id !== formId));
+      toast.success("Formulário excluído com sucesso");
+    } catch (err: any) {
+      toast.error(err.message || "Erro ao excluir formulário");
+    } finally {
+      setIsDeleting(false);
+      setDeletingForm(null);
+    }
   };
 
   return (
