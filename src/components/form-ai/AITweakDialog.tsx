@@ -627,26 +627,33 @@ export const AITweakDialog = ({
         {/* Footer: input + actions */}
         <div className="border-t bg-muted/20 p-3 space-y-2">
           <div className="flex gap-2 items-end">
-            <Textarea
-              autoFocus
-              placeholder={
-                proposal
-                  ? "Refine: ex. 'tire o campo de orçamento e mantenha o resto'..."
-                  : scope === "field"
-                  ? "Como quer ajustar este campo?"
-                  : "Descreva o ajuste..."
-              }
-              value={instruction}
-              onChange={(e) => setInstruction(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  callAI(instruction, !!proposal);
+            <div className="relative flex-1">
+              <Textarea
+                autoFocus
+                placeholder={
+                  proposal
+                    ? "Refine: ex. 'tire o campo de orçamento e mantenha o resto'..."
+                    : scope === "field"
+                    ? "Como quer ajustar este campo?"
+                    : "Descreva o ajuste..."
                 }
-              }}
-              className="min-h-[44px] max-h-[120px] text-sm resize-none flex-1"
-              disabled={loading || applying || (scope === "field" && !targetFieldId)}
-            />
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    callAI(instruction, !!proposal);
+                  }
+                }}
+                className="min-h-[44px] max-h-[120px] text-sm resize-none pr-12"
+                disabled={loading || applying || (scope === "field" && !targetFieldId)}
+              />
+              <VoiceDictateButton
+                onTranscript={(chunk) => setInstruction((v) => (v ? v.trimEnd() + " " : "") + chunk)}
+                disabled={loading || applying || (scope === "field" && !targetFieldId)}
+                className="absolute right-1.5 bottom-1.5 h-8 w-8"
+              />
+            </div>
             <Button
               onClick={() => callAI(instruction, !!proposal)}
               disabled={
