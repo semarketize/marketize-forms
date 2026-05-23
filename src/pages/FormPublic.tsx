@@ -540,16 +540,21 @@ const FileUpload = ({ value, onChange, formId }: { value: any; onChange: (v: any
   );
 };
 
-const ThankYou = ({ form }: any) => (
-  <div className="min-h-screen flex items-center justify-center p-6">
-    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }} className="text-center max-w-lg">
-      <div className="h-16 w-16 rounded-full bg-primary mx-auto mb-6 flex items-center justify-center">
-        <Check className="h-8 w-8 text-primary-foreground" />
-      </div>
-      <h1 className="font-display text-5xl mb-3">{form.settings?.thankYouMessage || "Obrigado!"}</h1>
-      <p className="text-muted-foreground">Sua resposta foi registrada com sucesso.</p>
-    </motion.div>
-  </div>
-);
+const ThankYou = ({ form }: any) => {
+  const theme = normalizeTheme(form?.theme);
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6" style={{ fontFamily: `"${theme.font.body}", system-ui, sans-serif` }}>
+      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }} className="text-center max-w-lg">
+        <div className="h-16 w-16 rounded-full mx-auto mb-6 flex items-center justify-center" style={{ background: `hsl(${theme.primary})` }}>
+          <Check className="h-8 w-8 text-white" />
+        </div>
+        <h1 className="text-5xl mb-3 font-semibold" style={{ fontFamily: `"${theme.font.heading}", system-ui, sans-serif` }}>
+          {form.settings?.thankYouMessage || "Obrigado!"}
+        </h1>
+        <p className="opacity-70">Sua resposta foi registrada com sucesso.</p>
+      </motion.div>
+    </div>
+  );
+};
 
 export default FormPublic;
