@@ -309,20 +309,28 @@ const FormPublic = ({ embed = false }: Props) => {
               {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
               <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
-              <div className="mt-8 flex items-center gap-3">
-                <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
-                  {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando</span></> : (
-                    <>
-                      {current.type === "welcome" ? "Começar" : isLast ? "Enviar" : "OK"}
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </>
-                  )}
-                </button>
-                {!["welcome"].includes(current.type) && (
-                  <span className="text-xs opacity-60">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
-                )}
-              </div>
+              {(() => {
+                const align = (current as any).validation?.align
+                  ?? (["welcome", "thank_you", "section"].includes(current.type) ? "center" : "left");
+                const justify = align === "center" ? "justify-center" : align === "right" ? "justify-end" : "justify-start";
+                return (
+                  <div className={cn("mt-8 flex items-center gap-3", justify)}>
+                    <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
+                      {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando</span></> : (
+                        <>
+                          {current.type === "welcome" ? "Começar" : isLast ? "Enviar" : "OK"}
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </>
+                      )}
+                    </button>
+                    {!["welcome"].includes(current.type) && (
+                      <span className="text-xs opacity-60">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
+
             {sideImage && fieldImage.layout === "right" && (
               <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
             )}
