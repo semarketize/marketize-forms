@@ -307,7 +307,7 @@ const FormPublic = ({ embed = false }: Props) => {
             )}
             <div>
               {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
-              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} headingFont={theme.font.heading} primary={theme.primary} />
+              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               <div className="mt-8 flex items-center gap-3">
                 <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
