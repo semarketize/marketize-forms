@@ -97,10 +97,10 @@ const FormPublic = ({ embed = false }: Props) => {
     setError(null);
   };
 
-  const validate = (): boolean => {
-    if (!current.required && (answers[current.id] == null || answers[current.id] === "")) return true;
+  const validate = (overrideValue?: any): boolean => {
     if (["welcome", "thank_you", "section"].includes(current.type)) return true;
-    const a = answers[current.id];
+    const a = overrideValue !== undefined ? overrideValue : answers[current.id];
+    if (!current.required && (a == null || a === "")) return true;
     if (current.required && (a == null || a === "" || (Array.isArray(a) && a.length === 0))) {
       setError("Esta resposta é obrigatória");
       return false;
@@ -128,13 +128,16 @@ const FormPublic = ({ embed = false }: Props) => {
   };
 
 
-  const next = async () => {
-    if (!validate()) return;
+  const next = async (overrideValue?: any) => {
+    if (!validate(overrideValue)) return;
     if (current.type === "thank_you" || isLast) {
       await submit();
       return;
     }
-    const n = nextFieldIndex(fields, idx, answers);
+    // Use override for branching logic so stale state doesn't break "jump_to" rules
+    const effectiveAnswers =
+      overrideValue !== undefined ? { ...answers, [current.id]: overrideValue } : answers;
+    const n = nextFieldIndex(fields, idx, effectiveAnswers);
     if (n >= fields.length) await submit();
     else setIdx(n);
   };
