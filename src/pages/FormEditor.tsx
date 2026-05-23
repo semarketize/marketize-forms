@@ -22,6 +22,7 @@ import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkle
 import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, normalizeTheme } from "@/lib/forms";
 import { PRESET_OPTIONS_BY_TYPE } from "@/lib/presetOptions";
 import { DesignPanel } from "@/components/form-design/DesignPanel";
+import { ColorPicker } from "@/components/form-design/ColorPicker";
 import { LivePreview } from "@/components/form-design/LivePreview";
 import { ImageUploader } from "@/components/form-design/ImageUploader";
 import { cn } from "@/lib/utils";
