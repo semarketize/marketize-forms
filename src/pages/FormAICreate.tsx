@@ -27,6 +27,7 @@ import {
   persistGeneratedForm,
 } from "@/lib/aiFormSchema";
 import { FIELD_LIBRARY } from "@/lib/forms";
+import { VoiceDictateButton } from "@/components/form-ai/VoiceDictateButton";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
@@ -217,19 +218,25 @@ const FormAICreate = () => {
             </div>
             <div className="p-3 border-t space-y-2">
               <div className="flex gap-2">
-                <Textarea
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      sendMessage();
-                    }
-                  }}
-                  placeholder="Escreva sua resposta..."
-                  className="min-h-[44px] resize-none"
-                  rows={1}
-                />
+                <div className="relative flex-1">
+                  <Textarea
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                      }
+                    }}
+                    placeholder="Escreva ou dite sua resposta..."
+                    className="min-h-[44px] resize-none pr-12"
+                    rows={1}
+                  />
+                  <VoiceDictateButton
+                    onTranscript={(chunk) => setInput((v) => (v ? v.trimEnd() + " " : "") + chunk)}
+                    className="absolute right-1.5 bottom-1.5 h-8 w-8"
+                  />
+                </div>
                 <Button onClick={() => sendMessage()} disabled={loading || !input.trim()} size="icon">
                   <Send className="h-4 w-4" />
                 </Button>
@@ -276,12 +283,19 @@ const FormAICreate = () => {
               <>
                 {tweakOpen && (
                   <div className="p-3 border-b bg-muted/30 space-y-2">
-                    <Textarea
-                      value={tweakText}
-                      onChange={(e) => setTweakText(e.target.value)}
-                      placeholder="Ex: adicione pergunta de orçamento e remova a de profissão"
-                      rows={2}
-                    />
+                    <div className="relative">
+                      <Textarea
+                        value={tweakText}
+                        onChange={(e) => setTweakText(e.target.value)}
+                        placeholder="Ex: adicione pergunta de orçamento e remova a de profissão"
+                        rows={2}
+                        className="pr-12"
+                      />
+                      <VoiceDictateButton
+                        onTranscript={(chunk) => setTweakText((v) => (v ? v.trimEnd() + " " : "") + chunk)}
+                        className="absolute right-1.5 bottom-1.5 h-8 w-8"
+                      />
+                    </div>
                     <div className="flex gap-2 justify-end">
                       <Button size="sm" variant="ghost" onClick={() => setTweakOpen(false)}>
                         Cancelar

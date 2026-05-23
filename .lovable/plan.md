@@ -1,46 +1,36 @@
-# Fluidez no preenchimento — corrigir bug de validação e dar estímulos pra chegar até o fim
+## Objetivo
+Permitir ditado por voz nos campos de prompt da IA (criar formulário e ajustar com IA), com pedido de permissão de microfone na primeira vez.
 
-## 1. Bug: "campo obrigatório" aparece no primeiro clique de escolha única
+## Abordagem
+Usar a **Web Speech API nativa do navegador** (`SpeechRecognition`) — gratuita, sem backend, suporta pt-BR e tem ótima latência. Funciona em Chrome, Edge, Safari (iOS 14.5+) e Opera. Fallback gracioso em navegadores sem suporte (botão fica oculto/desabilitado com tooltip).
 
-### Causa
-Em `src/pages/FormPublic.tsx`, campos como `multiple_choice`, `dropdown`, `yes_no`, etc. fazem:
+> Caso prefira transcrição via ElevenLabs (mais precisa, funciona em qualquer navegador, mas consome créditos), me avise — posso trocar.
 
-```tsx
-onClick={() => { onChange(opt.value); setTimeout(onSubmit, 200); }}
-```
+## Componente novo
+Criar `src/components/form-ai/VoiceDictateButton.tsx`:
+- Botão ícone de microfone (do `lucide-react`), posicionado dentro/ao lado do `Textarea`.
+- Estados visuais: idle, gravando (pulsando em vermelho/primário), processando.
+- Ao clicar:
+  1. Verifica suporte do `SpeechRecognition` / `webkitSpeechRecognition`.
+  2. Solicita permissão via `navigator.mediaDevices.getUserMedia({ audio: true })` para garantir o prompt nativo do navegador (libera os tracks logo depois).
+  3. Em caso de negação, mostra `toast` explicando como habilitar.
+  4. Inicia reconhecimento com `lang="pt-BR"`, `continuous=true`, `interimResults=true`.
+- Conforme fala, **anexa o texto transcrito ao valor atual do textarea** (via callback `onTranscript(text, isFinal)`), preservando o que o usuário já digitou.
+- Clique novamente para parar. Para automaticamente após silêncio prolongado ou erro.
+- Acessibilidade: `aria-label`, `aria-pressed`, atalho `Alt+M` (opcional).
 
-`onChange` chama `setAnswer` (que faz `setAnswers(...)`), mas o `onSubmit` (= função `next`) executa com a **closure antiga** — ainda lê `answers[current.id]` como vazio. Resultado: na 1ª seleção a `validate()` falha e mostra "Esta resposta é obrigatória"; na 2ª seleção o componente já re-renderizou com o valor da 1ª, então passa.
+## Integração
+1. **`src/pages/FormAICreate.tsx`** — adicionar `<VoiceDictateButton>` ao lado dos dois `Textarea` (linhas 220 e 279).
+2. **`src/components/form-ai/AITweakDialog.tsx`** — adicionar `<VoiceDictateButton>` no `Textarea` da linha 629.
 
-### Correção
-Tornar a validação e o avanço **independentes do state**: receber o valor explicitamente.
+Em todos os casos: o botão fica posicionado no canto inferior direito do textarea (overlay absoluto) para não ocupar espaço extra. Texto ditado é acrescentado ao final do conteúdo atual, com espaço separador.
 
-- Refatorar `validate()` para aceitar um valor opcional: `validate(overrideValue?: any)`. Se passado, usa esse valor em vez de `answers[current.id]`.
-- Refatorar `next()` para aceitar `overrideValue` e passar adiante.
-- Em todos os botões que fazem auto-advance (`multiple_choice`, `dropdown`, presets de qualificação, `yes_no`, `rating`, `nps`, `scale`), passar o valor selecionado direto para `onSubmit`:
-  ```tsx
-  onClick={() => { onChange(opt.value); setTimeout(() => onSubmit(opt.value), 200); }}
-  ```
-- Ajustar `setAnswer` para também limpar erro (já faz). Garantir que ao selecionar qualquer opção em campo obrigatório o erro suma imediatamente, mesmo sem auto-advance.
+## Detalhes técnicos
+- Tipos do `SpeechRecognition` não vêm com TypeScript; declarar interface mínima local ou usar `any` tipado.
+- Salvar preferência "já concedeu permissão" no `localStorage` apenas como hint visual (a permissão real é controlada pelo navegador).
+- Usar tokens semânticos do design system (sem cores hardcoded). Estado "gravando" usa `bg-destructive` com animação `animate-pulse`.
+- Microcopy em pt-BR: tooltip "Ditar por voz", durante gravação "Ouvindo… clique para parar".
 
-## 2. Fluidez — estímulos pra chegar até o final
-
-Mudanças pequenas, sem reescrever o fluxo:
-
-- **Feedback visual ao selecionar**: micro-animação (escala leve + glow) no botão escolhido antes de avançar — usa só Tailwind/CSS, sem libs novas.
-- **Transição entre perguntas**: fade + slide leve ao trocar de `idx` (já temos `framer-motion`/`tailwindcss-animate` no projeto — verificar e usar o que estiver disponível).
-- **Indicador de progresso mais motivador**: na barra de progresso já existente, adicionar texto contextual:
-  - até 33%: "Vamos começar 🚀"
-  - 34–66%: "Você está indo bem"
-  - 67–99%: "Quase lá!"
-  - última pergunta: "Última pergunta ✨"
-- **Contador "X de Y"** ao lado de "Pergunta N" para dar previsibilidade.
-- **Botão "Continuar" com hover/active mais responsivo** (escala 0.98 no active).
-- **Atalho Enter** já existe para texto — garantir que também funcione em `rating`/`scale` (selecionar com teclas 1-9).
-
-## 3. Fora do escopo
-- Gamificação pesada (badges, confete) — pode ser passo futuro se você quiser.
-- Salvar progresso parcial / reabrir formulário no meio (precisa de tabela/lógica nova).
-- Validação inline em tempo real para texto (email/CPF) enquanto digita — hoje valida só ao avançar; manter assim por enquanto.
-
-## Arquivos
-- **edit** `src/pages/FormPublic.tsx` — fix do validate/next + micro-melhorias de UX.
+## Fora do escopo
+- Comandos de voz (ex.: "apagar último campo") — apenas transcrição.
+- Transcrição server-side (ElevenLabs) — pode ser adicionada depois se necessário.
