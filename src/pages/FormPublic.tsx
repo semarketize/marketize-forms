@@ -502,7 +502,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, headingFont, p
         <div>{Header}
           <div className="grid grid-cols-11 gap-1.5">
             {Array.from({ length: 11 }).map((_, i) => (
-              <button key={i} onClick={() => { onChange(i); setTimeout(onSubmit, 200); }}
+              <button key={i} onClick={() => { onChange(i); setTimeout(() => onSubmit(i), 200); }}
                 className={cn("aspect-square rounded-lg border-2 font-medium transition-all",
                   value === i ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{i}</button>
             ))}
