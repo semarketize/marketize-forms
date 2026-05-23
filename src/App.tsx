@@ -11,6 +11,7 @@ import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Forms from "./pages/Forms";
+import FormAICreate from "./pages/FormAICreate";
 import FormEditor from "./pages/FormEditor";
 import FormPublic from "./pages/FormPublic";
 import Leads from "./pages/Leads";
@@ -36,6 +37,7 @@ const App = () => (
             <Route path="/embed/:slug" element={<FormPublic embed />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/forms" element={<ProtectedRoute><Forms /></ProtectedRoute>} />
+            <Route path="/forms/new-ai" element={<ProtectedRoute><FormAICreate /></ProtectedRoute>} />
             <Route path="/forms/:id/edit" element={<ProtectedRoute><FormEditor /></ProtectedRoute>} />
             <Route path="/leads" element={<ProtectedRoute><Leads /></ProtectedRoute>} />
             <Route path="/leads/:id" element={<ProtectedRoute><LeadDetail /></ProtectedRoute>} />

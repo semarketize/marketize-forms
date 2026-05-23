@@ -1,97 +1,57 @@
-## Diagnóstico em forms.semarketize.com
+# Criar formulários com IA
 
-Testei todas as rotas e o resultado é claro:
+Adicionar um fluxo onde o usuário descreve o objetivo do formulário, conversa com a IA para refinar o briefing, e a IA gera o formulário completo (título, descrição, campos, opções, validações e pesos de score). O resultado abre no editor existente, onde tudo pode ser ajustado normalmente.
 
-```
-/              -> 200  (Landing OK)
-/auth          -> 404 NOT_FOUND (Vercel)
-/dashboard     -> 404
-/forms         -> 404
-/leads         -> 404
-/admin         -> 404
-/reset-password-> 404
-/f/<slug>      -> 404   ← formulários públicos QUEBRADOS
-```
+## Fluxo do usuário
 
-**Hoje só a home funciona.** Qualquer link direto, refresh de página interna, ou URL pública de formulário (`/f/...`) devolve a tela de erro `404: NOT_FOUND` da Vercel — não chega no React Router.
+1. Em **Formulários**, além de "Novo formulário" (em branco), aparece o botão destaque **"Criar com IA"**.
+2. Abre um modal/página `/forms/new-ai` com chat:
+   - Passo 1 (Briefing): usuário descreve o objetivo ("quero qualificar leads de imóveis de alto padrão"). A IA responde com 3–5 perguntas-chave (público, dados essenciais, critérios de qualificação, tom, CTA).
+   - Passo 2 (Refino): usuário responde. Pode mandar mais mensagens livres. IA atualiza o entendimento.
+   - Passo 3 (Gerar): botão "Gerar formulário". IA devolve estrutura completa em JSON.
+3. Tela de **preview** mostra os campos gerados em lista, com botões: "Regenerar", "Ajustar com IA" (nova instrução de tweak), "Criar formulário".
+4. Ao confirmar, o form e os campos são gravados no banco e o usuário vai para `/forms/:id/edit` — tudo editável como hoje (perguntas, opções, lógica, design, etc.).
 
-### Causa raiz
+## Backend (edge function)
 
-O `vercel.json` está assim:
+Nova edge function `generate-form` (verify_jwt = true, requer usuário logado):
 
-```json
-"rewrites": [
-  { "source": "/((?!assets/|.*\\..*).*)", "destination": "/index.html" }
-],
-"cleanUrls": true,
-"trailingSlash": false
-```
+- Input: `{ mode: "brief" | "generate" | "tweak", messages: ChatMsg[], currentForm?: GeneratedForm, instruction?: string }`
+- Usa **Lovable AI Gateway** com `google/gemini-3-flash-preview` (sem custo extra de chave).
+- Para `generate` e `tweak`: usa **tool calling** para forçar saída estruturada conforme schema:
+  ```
+  { title, description, fields: [{ type, label, description?, placeholder?, required, options?: [{label,value}], score_weights?: {valor: peso}, validation? }] }
+  ```
+  Tipos permitidos: enum batendo com `FieldType` de `src/lib/forms.ts`.
+- Para `brief`: resposta de texto normal (perguntas para o usuário).
+- System prompt em português, instrui a IA a: gerar 5–15 campos, usar `welcome` no início e `thank_you` no fim quando fizer sentido, atribuir `score_weights` em campos de qualificação (multiple_choice/dropdown/yes_no/rating/nps), marcar email/telefone quando relevantes, escrever labels curtos.
+- Trata 429/402 do gateway com mensagens claras.
 
-Dois problemas se somam:
+## Frontend
 
-1. `cleanUrls: true` faz a Vercel procurar `auth.html`, `dashboard.html` etc. antes de aplicar `rewrites`. Como esses arquivos não existem no `dist`, ela responde 404 sem nunca chegar no fallback para `index.html`.
-2. O lookahead negativo `(?!assets/|.*\..*)` é frágil e em alguns matchers da Vercel não bate como esperado, agravando o problema.
+Novos arquivos:
+- `src/pages/FormAICreate.tsx` — tela de chat + preview + confirmação.
+- `src/components/form-ai/BriefChat.tsx` — UI do chat (mensagens, input, loading).
+- `src/components/form-ai/GeneratedFormPreview.tsx` — lista os campos gerados com ícones (reusa `FIELD_LIBRARY`), permite remover individualmente antes de salvar e tem botão "Ajustar com IA" (abre input para instrução tipo "adiciona pergunta de orçamento e remove a de profissão").
+- `src/lib/aiFormSchema.ts` — tipos do JSON gerado + função `persistGeneratedForm(userId, generated)` que cria o registro em `forms` (slug aleatório, status `draft`) e faz `insert` dos `form_fields` na ordem.
 
-O padrão recomendado para SPA Vite + React Router na Vercel é um rewrite simples e sem `cleanUrls`.
+Mudanças:
+- `src/pages/Forms.tsx`: adicionar botão "Criar com IA" ao lado de "Novo formulário" e no estado vazio.
+- `src/App.tsx`: rota `/forms/new-ai` protegida.
 
-### Outros pontos verificados (sem erro)
+## Banco de dados
 
-- `/` carrega, bundle JS baixa, Supabase responde (refresh token 200).
-- CSP em `vercel.json` permite `*.supabase.co` para fetch/WS — ok.
-- `vite.config.ts` tem fallback de `VITE_SUPABASE_URL` / chave anon — explica por que a home não fica branca mesmo sem env na Vercel.
-- Edge functions (`app-context`, `admin-users`, `dispatch-webhook`) são chamadas direto em `*.supabase.co`, então não dependem da Vercel.
+Nenhuma mudança de schema. Reaproveita `forms` e `form_fields` existentes. RLS já cobre (owner_id = auth.uid()).
 
-### Pontos a confirmar com você (não vou mexer sem ok)
+## Pontos técnicos
 
-- **Recuperação de senha**: `ResetPassword.tsx` usa `window.location.origin + "/reset-password"`. Em produção isso vira `https://forms.semarketize.com/reset-password`. Para o link do email funcionar, esse URL precisa estar na lista de Redirect URLs do backend de autenticação. Hoje provavelmente só existe o domínio `*.lovable.app`. Posso adicionar.
-- **Site URL do auth**: idem — convém apontar para `https://forms.semarketize.com` para que confirmações de email caiam no domínio certo.
+- O JSON gerado pela IA é validado no frontend antes de persistir: tipos válidos, label não vazio, opções com `value` slug-safe (gerado a partir do label se a IA não mandar), `score_weights` com chaves batendo com `options[].value`.
+- IDs de `options` gerados client-side via `crypto.randomUUID()`.
+- Mensagens do chat ficam apenas em memória (não persiste histórico por enquanto, conforme padrão do projeto).
+- Erros do gateway (429 rate-limit, 402 sem créditos) viram toasts amigáveis no frontend.
 
----
+## Fora do escopo
 
-## Plano de correção
-
-### 1. Corrigir SPA routing no `vercel.json` (causa do 404)
-
-Substituir o bloco de rewrites/cleanUrls por:
-
-```json
-"rewrites": [
-  { "source": "/(.*)", "destination": "/index.html" }
-]
-```
-
-E remover `"cleanUrls": true` e `"trailingSlash": false` (defaults da Vercel já servem). Manter todos os headers de segurança (HSTS, CSP, X-Frame-Options, etc.) exatamente como estão.
-
-Resultado esperado: `/auth`, `/dashboard`, `/f/<slug>` e refresh em qualquer rota passam a servir `index.html` e o React Router assume.
-
-### 2. Atualizar URLs de redirect do backend de auth
-
-Via `configure_auth`, adicionar ao allow-list:
-
-- `https://forms.semarketize.com`
-- `https://forms.semarketize.com/**`
-- `https://forms.semarketize.com/reset-password`
-- `https://forms.semarketize.com/dashboard`
-
-E (se você confirmar) definir `site_url = https://forms.semarketize.com` para que emails de confirmação e magic links apontem para o domínio de produção em vez do preview.
-
-### 3. Validação após o deploy
-
-Depois que você fizer o redeploy na Vercel, eu rodo no navegador:
-
-- `GET` em cada rota (`/auth`, `/dashboard`, `/forms`, `/leads`, `/admin`, `/f/<slug-publicado>`) → todas devem responder 200 + UI correta.
-- Login real → dashboard.
-- Abrir um formulário público em `/f/<slug>` e submeter uma resposta de teste.
-- Recuperação de senha → conferir se o link do email cai em `forms.semarketize.com/reset-password` e atualiza a senha.
-
----
-
-## Detalhes técnicos
-
-**Arquivo único a alterar no código**: `vercel.json` (rewrites + remover `cleanUrls`/`trailingSlash`, mantendo `headers`).
-
-**Backend**: chamada `configure_auth` apenas com `additional_redirect_urls` (+ opcionalmente `site_url`). Sem migração de banco, sem mudança em edge functions.
-
-**Risco**: baixo. A mudança no rewrite é o padrão oficial para SPA. Nada no app depende de `cleanUrls`. Os headers de segurança permanecem.
-
-**Fora de escopo agora**: os achados de segurança (RLS, anon upload etc.) já foram tratados no turno anterior — esta tarefa é só destravar o domínio.
+- Persistir histórico de conversas com a IA.
+- Gerar tema/cores com IA (design continua manual no editor).
+- Sugestões inline de IA dentro do editor existente (pode vir num próximo passo).
