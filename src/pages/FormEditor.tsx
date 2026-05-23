@@ -152,6 +152,11 @@ const FormEditor = () => {
             </TabsList>
           </Tabs>
           <Separator orientation="vertical" className="h-6 mx-1" />
+          {tab === "build" && (
+            <Button variant="outline" size="sm" onClick={() => setAiOpen(true)} aria-label="Ajustar com IA">
+              <Sparkles className="h-4 w-4 mr-1.5 text-primary" />Ajustar com IA
+            </Button>
+          )}
           <Button asChild variant="outline" size="sm"><Link to={`/f/${form.slug}`} target="_blank"><Eye className="h-4 w-4 mr-1.5" />Preview</Link></Button>
           <Button onClick={togglePublish} size="sm" variant={form.status === "published" ? "secondary" : "default"} className={form.status === "published" ? "" : "shadow-glow"}>
             {form.status === "published" ? "Publicado" : "Publicar"}
