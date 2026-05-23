@@ -1,70 +1,55 @@
-Vou ampliar os tipos de campo do formulário com máscaras inteligentes e uma biblioteca de templates prontos. Tudo segue compatível com os formulários que já existem.
+# Modal "Ajustar com IA" — versão conversacional e granular
 
-## 1. Telefone com bandeira de país
+## Problemas atuais
+- Modal mostra um "diff bruto" pouco visual e sem hierarquia.
+- Quando a IA muda mais coisas do que pedimos, não dá pra reclamar — só Aplicar ou Voltar.
+- Não dá pra mirar num campo específico; toda alteração é no formulário inteiro.
 
-Substituir o input simples de telefone por um campo internacional:
-- Seletor de país com bandeira, prefixo (+55) e busca por nome.
-- Brasil (🇧🇷) selecionado por padrão.
-- Máscara automática conforme o país escolhido (ex.: `(11) 99999-9999` para BR, `(555) 123-4567` para US).
-- Validação por país (quantidade mínima/máxima de dígitos).
-- Armazena o número no formato internacional E.164 (`+5511999999999`) para ser útil em CRM/WhatsApp.
-- Mostra a bandeira selecionada também na pré-visualização do editor.
+## Objetivo
+Transformar o diálogo em uma conversa de refinamento, com escopo claro (formulário todo ou um campo) e visual mais polido.
 
-## 2. Novos campos com máscara
+## Mudanças
 
-Adicionar à biblioteca de campos:
-- **Moeda / Faturamento** — formatação automática com separador de milhar e decimal, símbolo configurável (R$, US$, €). Padrão BRL.
-- **CPF** — máscara `000.000.000-00` + validação de dígitos verificadores.
-- **CNPJ** — máscara `00.00.000/0000-00` + validação.
-- **CEP** — máscara `00000-000` (sem busca automática nesta fase para manter escopo).
-- **Data de nascimento** — máscara `DD/MM/AAAA`.
-- **Número com máscara customizada** — usuário define o padrão (avançado).
+### 1. Escopo do ajuste (no topo do modal)
+Dois modos selecionáveis em pílulas:
+- **Formulário todo** (atual) — reescreve a estrutura completa.
+- **Campo específico** — usuário escolhe um campo do formulário num seletor; a IA só altera aquele campo (label, tipo, opções, obrigatório, descrição, lógica). Os demais ficam intactos.
 
-## 3. Novos campos de escolha úteis
+Quando aberto a partir do botão de um card de campo (futuro botão "✨" no campo, opcional nesta entrega), já vem pré-selecionado o campo específico.
 
-- **Faixa etária** — múltipla escolha pronta (`18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65+`).
-- **Estado (UF)** — dropdown com os 27 estados brasileiros.
-- **Região do Brasil** — Norte, Nordeste, Centro-Oeste, Sudeste, Sul.
-- **Faixa de faturamento** — múltipla escolha (`Até R$ 10k/mês`, `R$ 10k–50k`, `R$ 50k–200k`, `R$ 200k–1M`, `Acima de R$ 1M`).
-- **Cargo / Senioridade** — Estagiário, Analista, Coordenador, Gerente, Diretor, C-Level, Sócio/Dono.
-- **Tamanho da empresa** — faixas de número de funcionários.
+### 2. Chat de refinamento (substitui o fluxo "Voltar / Aplicar")
+Após a primeira proposta da IA, o modal vira um chat:
+- Histórico de mensagens (user / assistant) com a proposta atual sempre visível ao lado/abaixo como "preview".
+- Caixa de texto fixa no rodapé com placeholder: *"Não gostei do campo X, mantenha só os outros"* / *"Tire o campo de orçamento"* / *"Refaça só a pergunta 3"*.
+- Botões de feedback rápido em cada mudança proposta: **Manter / Descartar** (✓ / ✕). Descartar individualmente remove só aquela alteração da proposta antes de aplicar — sem nova chamada à IA.
+- Botão **"Refinar com IA"** envia o feedback textual + a proposta atual + lista de mudanças descartadas pelo usuário pra IA gerar uma nova versão.
+- Botão **"Aplicar tudo"** confirma e salva.
 
-Esses ficam num novo grupo "Qualificação" na biblioteca lateral.
+### 3. Visual mais polido do diff
+Substituir a `Card` simples por uma lista agrupada:
+- Seção **Adicionados** (verde suave, ícone +)
+- Seção **Removidos** (vermelho suave, ícone −, riscado)
+- Seção **Mantidos** (colapsada por padrão, mostrar "+ N campos mantidos")
+- Cada item mostra: número de ordem, ícone do tipo de campo (do `FIELD_LIBRARY`), label, badge do tipo, e ✓/✕ para aceitar/descartar individualmente.
+- Mudanças de título/descrição do formulário aparecem como itens próprios no topo, também descartáveis.
 
-## 4. Templates de formulário prontos
+### 4. Edge function `generate-form` (modo tweak)
+Adicionar contexto extra na chamada:
+- `scope`: `"form" | "field"`
+- `targetFieldId`: quando scope = field
+- `conversationHistory`: array com `{role, content}` de toda a conversa
+- `previousProposal`: a última proposta que a IA gerou
+- `rejectedChanges`: lista de alterações que o usuário descartou (para a IA não repeti-las)
 
-Na tela "Criar formulário", ao lado de "Criar com IA" e "Em branco", adicionar uma seção **Templates**:
-- Qualificação de leads B2B
-- Captação imobiliária
-- Inscrição em evento / curso
-- Pesquisa NPS
-- Cadastro de newsletter
-- Briefing de cliente
+System prompt atualizado pra: respeitar escopo, considerar histórico, evitar mudanças não pedidas, e responder com uma breve frase de explicação além da estrutura (mostrada no chat como mensagem do assistant).
 
-Cada template já cria o formulário com os campos relevantes, incluindo os novos tipos com máscara.
+## Arquivos
+- **edit** `src/components/form-ai/AITweakDialog.tsx` — reescrita completa pro novo fluxo conversacional.
+- **new** `src/components/form-ai/ChangeList.tsx` — lista de mudanças agrupada com aceitar/descartar.
+- **edit** `supabase/functions/generate-form/index.ts` — aceitar scope, histórico, proposta anterior e rejeições.
+- **edit** `src/pages/FormEditor.tsx` — passar prop opcional `initialTargetFieldId` quando o modal for aberto a partir de um campo (botão "✨" no card de campo fica como melhoria opcional desta entrega).
 
-## 5. Editor — propriedades dos novos campos
-
-No painel direito, adicionar controles específicos por tipo:
-- Telefone → seletor de país padrão.
-- Moeda → moeda padrão, casas decimais.
-- Máscara customizada → input do padrão (`#` = dígito, `A` = letra).
-
-## 6. Compatibilidade
-
-- Os campos já existentes continuam funcionando idênticos.
-- A IA (`generate-form`) passa a conhecer os novos tipos no schema, podendo sugerí-los quando o briefing pedir telefone/faturamento/idade etc.
-- Validações rodam tanto no formulário público (UX imediato) quanto no envio (estrutura já valida tipo no servidor).
-
-## Detalhes técnicos
-
-- Telefone usa a lib `react-phone-number-input` + `libphonenumber-js` (compactas, padrão da indústria, sem dependência externa de API).
-- Máscaras genéricas via `imask` ou implementação leve própria; vou avaliar tamanho e usar a opção mais leve sem perder funcionalidade.
-- Novos `FieldType`s adicionados em `src/lib/forms.ts`, com `defaultFieldValues` e validação. Renderização em `FormPublic.tsx` e propriedades em `FormEditor.tsx`. Templates em novo `src/lib/formTemplates.ts`. Schema da IA atualizado em `src/lib/aiFormSchema.ts` e na edge function `generate-form`.
-- Sem migração de banco: os novos tipos são armazenados como string em `form_fields.type` (coluna já é enum no banco — vou adicionar os novos valores ao enum `field_type` via migração curta).
-
-## Fora do escopo desta etapa
-
-- Busca de endereço por CEP via API externa.
-- Validações sofisticadas tipo IE estadual.
-- Upload de imagem como template.
+## Fora do escopo
+- Streaming de tokens no chat (mantém request/response normal).
+- Histórico persistente da conversa entre sessões — vive só enquanto o modal está aberto.
+- Undo após aplicar (já existe versionamento básico no projeto).
