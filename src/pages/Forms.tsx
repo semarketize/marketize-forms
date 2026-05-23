@@ -7,7 +7,17 @@ import { AppLayout } from "@/components/AppLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, FileText, ExternalLink, Sparkles } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Plus, FileText, ExternalLink, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 const Forms = () => {
@@ -15,6 +25,8 @@ const Forms = () => {
   const navigate = useNavigate();
   const [forms, setForms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingForm, setDeletingForm] = useState<any | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const load = async () => {
     if (!user) return;
@@ -35,6 +47,48 @@ const Forms = () => {
     if (error) { toast.error(error.message); return; }
     toast.success("Formulário criado!");
     navigate(`/forms/${data.id}/edit`);
+  };
+
+  const confirmDelete = (form: any) => {
+    setDeletingForm(form);
+  };
+
+  const deleteForm = async () => {
+    if (!deletingForm || !user) return;
+    setIsDeleting(true);
+    try {
+      const formId = deletingForm.id;
+
+      // Excluir respostas de submissões
+      const { data: submissions } = await supabase
+        .from("form_submissions")
+        .select("id")
+        .eq("form_id", formId);
+
+      if (submissions && submissions.length > 0) {
+        const submissionIds = submissions.map((s) => s.id);
+        await supabase.from("submission_answers").delete().in("submission_id", submissionIds);
+        await supabase.from("form_submissions").delete().in("id", submissionIds);
+      }
+
+      // Excluir leads
+      await supabase.from("leads").delete().eq("form_id", formId);
+
+      // Excluir campos do formulário
+      await supabase.from("form_fields").delete().eq("form_id", formId);
+
+      // Excluir o formulário
+      const { error } = await supabase.from("forms").delete().eq("id", formId).eq("owner_id", user.id);
+      if (error) throw error;
+
+      setForms((prev) => prev.filter((f) => f.id !== formId));
+      toast.success("Formulário excluído com sucesso");
+    } catch (err: any) {
+      toast.error(err.message || "Erro ao excluir formulário");
+    } finally {
+      setIsDeleting(false);
+      setDeletingForm(null);
+    }
   };
 
   return (
@@ -95,12 +149,32 @@ const Forms = () => {
                       <a href={`/f/${f.slug}`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /></a>
                     </Button>
                   )}
+                  <Button size="sm" variant="ghost" onClick={() => confirmDelete(f)} className="text-destructive hover:text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </Card>
             ))}
           </div>
         )}
       </div>
+
+      <AlertDialog open={!!deletingForm} onOpenChange={(open) => { if (!open) setDeletingForm(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir formulário?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Isso vai apagar permanentemente "{deletingForm?.title}" e todas as suas respostas, leads e configurações. Essa ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={deleteForm} disabled={isDeleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {isDeleting ? "Excluindo..." : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 };
