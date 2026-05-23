@@ -105,13 +105,26 @@ export const FIELD_LIBRARY: { type: FieldType; label: string; icon: string; grou
   { type: "short_text", label: "Texto curto", icon: "Type", group: "Básicos" },
   { type: "long_text", label: "Texto longo", icon: "AlignLeft", group: "Básicos" },
   { type: "email", label: "Email", icon: "Mail", group: "Básicos" },
-  { type: "phone", label: "Telefone", icon: "Phone", group: "Básicos" },
+  { type: "phone", label: "Telefone (com bandeira)", icon: "Phone", group: "Básicos" },
   { type: "number", label: "Número", icon: "Hash", group: "Básicos" },
 
   { type: "multiple_choice", label: "Múltipla escolha", icon: "CircleDot", group: "Escolha" },
   { type: "checkboxes", label: "Caixas de seleção", icon: "CheckSquare", group: "Escolha" },
   { type: "dropdown", label: "Lista suspensa", icon: "ChevronDown", group: "Escolha" },
   { type: "yes_no", label: "Sim ou Não", icon: "ToggleLeft", group: "Escolha" },
+
+  { type: "cpf", label: "CPF", icon: "IdCard", group: "Identificação" },
+  { type: "cnpj", label: "CNPJ", icon: "Building2", group: "Identificação" },
+  { type: "cep", label: "CEP", icon: "MapPin", group: "Identificação" },
+  { type: "birth_date", label: "Data de nascimento", icon: "Cake", group: "Identificação" },
+  { type: "currency", label: "Valor monetário", icon: "DollarSign", group: "Identificação" },
+
+  { type: "age_range", label: "Faixa etária", icon: "Users", group: "Qualificação" },
+  { type: "state_br", label: "Estado (BR)", icon: "Map", group: "Qualificação" },
+  { type: "region_br", label: "Região (BR)", icon: "Compass", group: "Qualificação" },
+  { type: "revenue_range", label: "Faixa de faturamento", icon: "TrendingUp", group: "Qualificação" },
+  { type: "seniority", label: "Cargo / Senioridade", icon: "Briefcase", group: "Qualificação" },
+  { type: "company_size", label: "Tamanho da empresa", icon: "Building", group: "Qualificação" },
 
   { type: "date", label: "Data", icon: "Calendar", group: "Avançados" },
   { type: "file_upload", label: "Upload de arquivo", icon: "Upload", group: "Avançados" },
@@ -124,8 +137,14 @@ export const FIELD_LABELS: Record<FieldType, string> = Object.fromEntries(
   FIELD_LIBRARY.map((f) => [f.type, f.label])
 ) as Record<FieldType, string>;
 
-export const HAS_OPTIONS: FieldType[] = ["multiple_choice", "checkboxes", "dropdown"];
-export const SCOREABLE: FieldType[] = ["multiple_choice", "checkboxes", "dropdown", "yes_no", "rating", "nps", "scale"];
+export const HAS_OPTIONS: FieldType[] = [
+  "multiple_choice", "checkboxes", "dropdown",
+  "age_range", "state_br", "region_br", "revenue_range", "seniority", "company_size",
+];
+export const SCOREABLE: FieldType[] = [
+  "multiple_choice", "checkboxes", "dropdown", "yes_no", "rating", "nps", "scale",
+  "age_range", "state_br", "region_br", "revenue_range", "seniority", "company_size",
+];
 
 export const STAGES = [
   { value: "new", label: "Novo", color: "bg-blue-500" },
