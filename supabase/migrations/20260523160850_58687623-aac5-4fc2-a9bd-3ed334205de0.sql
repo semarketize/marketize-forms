@@ -1,0 +1,1 @@
+DROP FUNCTION IF EXISTS public.submit_public_form(uuid, jsonb, text, text, text, text);

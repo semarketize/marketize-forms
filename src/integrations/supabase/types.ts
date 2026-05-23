@@ -503,30 +503,18 @@ export type Database = {
       }
       is_safe_external_url: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
-      submit_public_form:
-        | {
-            Args: {
-              _answers: Json
-              _email?: string
-              _form_id: string
-              _name?: string
-              _phone?: string
-              _user_agent?: string
-            }
-            Returns: string
-          }
-        | {
-            Args: {
-              _answers: Json
-              _client_ip?: string
-              _email?: string
-              _form_id: string
-              _name?: string
-              _phone?: string
-              _user_agent?: string
-            }
-            Returns: string
-          }
+      submit_public_form: {
+        Args: {
+          _answers: Json
+          _client_ip?: string
+          _email?: string
+          _form_id: string
+          _name?: string
+          _phone?: string
+          _user_agent?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "member" | "super_admin"
