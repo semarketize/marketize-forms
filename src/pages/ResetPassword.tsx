@@ -43,7 +43,7 @@ const ResetPassword = () => {
     setSubmitting(true);
     const { error } = await supabase.auth.updateUser({ password: parsed.data });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { console.error("Password update error:", error); toast.error("Não foi possível atualizar a senha. Tente novamente."); return; }
     toast.success("Senha atualizada!");
     navigate("/dashboard");
   };
