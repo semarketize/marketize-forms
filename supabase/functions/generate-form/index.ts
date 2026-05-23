@@ -51,6 +51,7 @@ const FORM_TOOL = {
       properties: {
         title: { type: "string" },
         description: { type: "string" },
+        summary: { type: "string", description: "Frase curta (1-2 linhas) explicando ao usuário o que foi alterado nesta proposta." },
         fields: {
           type: "array",
           items: {
