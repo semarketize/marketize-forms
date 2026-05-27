@@ -657,8 +657,9 @@ const FileUpload = ({ value, onChange, formId }: { value: any; onChange: (v: any
   );
 };
 
-const ThankYou = ({ form }: any) => {
+const ThankYou = ({ form, score }: { form: any; score?: number }) => {
   const theme = normalizeTheme(form?.theme);
+  const showScore = !!form?.settings?.showScoreToRespondent && typeof score === "number";
   return (
     <div className="min-h-screen flex items-center justify-center p-6" style={{ fontFamily: `"${theme.font.body}", system-ui, sans-serif` }}>
       <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }} className="text-center max-w-lg">
@@ -669,7 +670,30 @@ const ThankYou = ({ form }: any) => {
           {form.settings?.thankYouMessage || "Obrigado!"}
         </h1>
         <p className="opacity-70">Sua resposta foi registrada com sucesso.</p>
+        {showScore && (
+          <div className="mt-8 inline-flex flex-col items-center gap-1 px-6 py-4 rounded-2xl border-2" style={{ borderColor: `hsl(${theme.primary} / 0.3)`, background: `hsl(${theme.primary} / 0.08)` }}>
+            <span className="text-xs uppercase tracking-wider opacity-70">Sua pontuação</span>
+            <span className="text-4xl font-bold" style={{ color: `hsl(${theme.primary})` }}>{score}</span>
+          </div>
+        )}
       </motion.div>
+    </div>
+  );
+};
+
+const ClosedForm = ({ reason, form }: { reason: "expired" | "limit"; form: any }) => {
+  const theme = normalizeTheme(form?.theme);
+  const title = reason === "expired" ? "Este formulário expirou" : "Limite de respostas atingido";
+  const desc = reason === "expired"
+    ? "O período para envio de respostas foi encerrado."
+    : "Este formulário não está mais aceitando novas respostas.";
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6" style={{ fontFamily: `"${theme.font.body}", system-ui, sans-serif` }}>
+      <div className="text-center max-w-md">
+        <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+        <h1 className="font-display text-3xl mb-2">{title}</h1>
+        <p className="text-muted-foreground">{desc}</p>
+      </div>
     </div>
   );
 };
