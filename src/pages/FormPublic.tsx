@@ -100,29 +100,56 @@ const FormPublic = ({ embed = false }: Props) => {
   const validate = (overrideValue?: any): boolean => {
     if (["welcome", "thank_you", "section"].includes(current.type)) return true;
     const a = overrideValue !== undefined ? overrideValue : answers[current.id];
-    if (!current.required && (a == null || a === "")) return true;
-    if (current.required && (a == null || a === "" || (Array.isArray(a) && a.length === 0))) {
-      setError("Esta resposta é obrigatória");
+    const v = (current.validation as any) || {};
+    const customMsg: string | undefined = v.errorMessage;
+    const isEmpty = a == null || a === "" || (Array.isArray(a) && a.length === 0);
+    if (!current.required && isEmpty) return true;
+    if (current.required && isEmpty) {
+      setError(customMsg || "Esta resposta é obrigatória");
       return false;
     }
     if (current.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(a))) {
-      setError("Email inválido"); return false;
+      setError(customMsg || "Email inválido"); return false;
     }
     if (current.type === "cpf" && !isValidCPF(String(a))) {
-      setError("CPF inválido"); return false;
+      setError(customMsg || "CPF inválido"); return false;
     }
     if (current.type === "cnpj" && !isValidCNPJ(String(a))) {
-      setError("CNPJ inválido"); return false;
+      setError(customMsg || "CNPJ inválido"); return false;
     }
     if (current.type === "cep" && !isValidCEP(String(a))) {
-      setError("CEP inválido"); return false;
+      setError(customMsg || "CEP inválido"); return false;
     }
     if (current.type === "birth_date" && !isValidBirth(String(a))) {
-      setError("Data inválida"); return false;
+      setError(customMsg || "Data inválida"); return false;
     }
     if (current.type === "phone") {
       const digits = String(a).replace(/\D/g, "");
-      if (digits.length < 8) { setError("Telefone inválido"); return false; }
+      if (digits.length < 8) { setError(customMsg || "Telefone inválido"); return false; }
+    }
+    // Min/max length for text-ish fields
+    if (["short_text", "long_text", "email"].includes(current.type) && typeof a === "string") {
+      if (v.minLength != null && a.length < Number(v.minLength)) {
+        setError(customMsg || `Mínimo de ${v.minLength} caracteres`); return false;
+      }
+      if (v.maxLength != null && a.length > Number(v.maxLength)) {
+        setError(customMsg || `Máximo de ${v.maxLength} caracteres`); return false;
+      }
+    }
+    // Min/max value for number-ish fields
+    if (["number", "currency"].includes(current.type) && a !== "" && a != null) {
+      const n = Number(a);
+      if (!Number.isNaN(n)) {
+        if (v.min != null && n < Number(v.min)) { setError(customMsg || `Valor mínimo: ${v.min}`); return false; }
+        if (v.max != null && n > Number(v.max)) { setError(customMsg || `Valor máximo: ${v.max}`); return false; }
+      }
+    }
+    // Custom regex (text fields)
+    if (["short_text", "long_text", "email"].includes(current.type) && v.regex && typeof a === "string") {
+      try {
+        const re = new RegExp(v.regex);
+        if (!re.test(a)) { setError(customMsg || "Formato inválido"); return false; }
+      } catch { /* invalid regex — ignore */ }
     }
     return true;
   };
