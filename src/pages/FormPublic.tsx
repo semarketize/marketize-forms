@@ -233,7 +233,11 @@ const FormPublic = ({ embed = false }: Props) => {
       }
       setDone(true);
     } catch (e: any) {
-      setError(e.message || "Erro ao enviar");
+      const msg = String(e?.message || "");
+      if (/form_expired/.test(msg)) setError("Este formulário expirou e não aceita mais respostas.");
+      else if (/form_limit_reached/.test(msg)) setError("Este formulário atingiu o limite de respostas.");
+      else if (/rate_limit_exceeded/.test(msg)) setError("Muitas tentativas. Aguarde alguns segundos e tente novamente.");
+      else setError(msg || "Erro ao enviar");
     } finally {
       setSubmitting(false);
     }
