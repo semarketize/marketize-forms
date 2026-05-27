@@ -81,7 +81,21 @@ const FormPublic = ({ embed = false }: Props) => {
     </div>
   );
 
-  if (done) return <ThankYou form={form} />;
+  // ----- Closed-form checks (expiration / response limit) -----
+  const closedReason: "expired" | "limit" | null = useMemo(() => {
+    if (!form || isPreview) return null;
+    const exp = form.settings?.expiresAt;
+    if (exp) {
+      const d = new Date(exp);
+      if (!Number.isNaN(d.getTime()) && d.getTime() < Date.now()) return "expired";
+    }
+    const limit = form.settings?.responseLimit;
+    if (limit && Number(limit) > 0 && (form.submissions_count ?? 0) >= Number(limit)) return "limit";
+    return null;
+  }, [form, isPreview]);
+
+  if (closedReason) return <ClosedForm reason={closedReason} form={form} />;
+  if (done) return <ThankYou form={form} score={computeScore(fields, answers)} />;
   if (fields.length === 0) return (
     <div className="min-h-screen flex items-center justify-center p-6">
       <p className="text-muted-foreground">Este formulário ainda não tem campos.</p>
@@ -100,29 +114,56 @@ const FormPublic = ({ embed = false }: Props) => {
   const validate = (overrideValue?: any): boolean => {
     if (["welcome", "thank_you", "section"].includes(current.type)) return true;
     const a = overrideValue !== undefined ? overrideValue : answers[current.id];
-    if (!current.required && (a == null || a === "")) return true;
-    if (current.required && (a == null || a === "" || (Array.isArray(a) && a.length === 0))) {
-      setError("Esta resposta é obrigatória");
+    const v = (current.validation as any) || {};
+    const customMsg: string | undefined = v.errorMessage;
+    const isEmpty = a == null || a === "" || (Array.isArray(a) && a.length === 0);
+    if (!current.required && isEmpty) return true;
+    if (current.required && isEmpty) {
+      setError(customMsg || "Esta resposta é obrigatória");
       return false;
     }
     if (current.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(a))) {
-      setError("Email inválido"); return false;
+      setError(customMsg || "Email inválido"); return false;
     }
     if (current.type === "cpf" && !isValidCPF(String(a))) {
-      setError("CPF inválido"); return false;
+      setError(customMsg || "CPF inválido"); return false;
     }
     if (current.type === "cnpj" && !isValidCNPJ(String(a))) {
-      setError("CNPJ inválido"); return false;
+      setError(customMsg || "CNPJ inválido"); return false;
     }
     if (current.type === "cep" && !isValidCEP(String(a))) {
-      setError("CEP inválido"); return false;
+      setError(customMsg || "CEP inválido"); return false;
     }
     if (current.type === "birth_date" && !isValidBirth(String(a))) {
-      setError("Data inválida"); return false;
+      setError(customMsg || "Data inválida"); return false;
     }
     if (current.type === "phone") {
       const digits = String(a).replace(/\D/g, "");
-      if (digits.length < 8) { setError("Telefone inválido"); return false; }
+      if (digits.length < 8) { setError(customMsg || "Telefone inválido"); return false; }
+    }
+    // Min/max length for text-ish fields
+    if (["short_text", "long_text", "email"].includes(current.type) && typeof a === "string") {
+      if (v.minLength != null && a.length < Number(v.minLength)) {
+        setError(customMsg || `Mínimo de ${v.minLength} caracteres`); return false;
+      }
+      if (v.maxLength != null && a.length > Number(v.maxLength)) {
+        setError(customMsg || `Máximo de ${v.maxLength} caracteres`); return false;
+      }
+    }
+    // Min/max value for number-ish fields
+    if (["number", "currency"].includes(current.type) && a !== "" && a != null) {
+      const n = Number(a);
+      if (!Number.isNaN(n)) {
+        if (v.min != null && n < Number(v.min)) { setError(customMsg || `Valor mínimo: ${v.min}`); return false; }
+        if (v.max != null && n > Number(v.max)) { setError(customMsg || `Valor máximo: ${v.max}`); return false; }
+      }
+    }
+    // Custom regex (text fields)
+    if (["short_text", "long_text", "email"].includes(current.type) && v.regex && typeof a === "string") {
+      try {
+        const re = new RegExp(v.regex);
+        if (!re.test(a)) { setError(customMsg || "Formato inválido"); return false; }
+      } catch { /* invalid regex — ignore */ }
     }
     return true;
   };
@@ -192,7 +233,11 @@ const FormPublic = ({ embed = false }: Props) => {
       }
       setDone(true);
     } catch (e: any) {
-      setError(e.message || "Erro ao enviar");
+      const msg = String(e?.message || "");
+      if (/form_expired/.test(msg)) setError("Este formulário expirou e não aceita mais respostas.");
+      else if (/form_limit_reached/.test(msg)) setError("Este formulário atingiu o limite de respostas.");
+      else if (/rate_limit_exceeded/.test(msg)) setError("Muitas tentativas. Aguarde alguns segundos e tente novamente.");
+      else setError(msg || "Erro ao enviar");
     } finally {
       setSubmitting(false);
     }
@@ -612,8 +657,9 @@ const FileUpload = ({ value, onChange, formId }: { value: any; onChange: (v: any
   );
 };
 
-const ThankYou = ({ form }: any) => {
+const ThankYou = ({ form, score }: { form: any; score?: number }) => {
   const theme = normalizeTheme(form?.theme);
+  const showScore = !!form?.settings?.showScoreToRespondent && typeof score === "number";
   return (
     <div className="min-h-screen flex items-center justify-center p-6" style={{ fontFamily: `"${theme.font.body}", system-ui, sans-serif` }}>
       <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }} className="text-center max-w-lg">
@@ -624,7 +670,30 @@ const ThankYou = ({ form }: any) => {
           {form.settings?.thankYouMessage || "Obrigado!"}
         </h1>
         <p className="opacity-70">Sua resposta foi registrada com sucesso.</p>
+        {showScore && (
+          <div className="mt-8 inline-flex flex-col items-center gap-1 px-6 py-4 rounded-2xl border-2" style={{ borderColor: `hsl(${theme.primary} / 0.3)`, background: `hsl(${theme.primary} / 0.08)` }}>
+            <span className="text-xs uppercase tracking-wider opacity-70">Sua pontuação</span>
+            <span className="text-4xl font-bold" style={{ color: `hsl(${theme.primary})` }}>{score}</span>
+          </div>
+        )}
       </motion.div>
+    </div>
+  );
+};
+
+const ClosedForm = ({ reason, form }: { reason: "expired" | "limit"; form: any }) => {
+  const theme = normalizeTheme(form?.theme);
+  const title = reason === "expired" ? "Este formulário expirou" : "Limite de respostas atingido";
+  const desc = reason === "expired"
+    ? "O período para envio de respostas foi encerrado."
+    : "Este formulário não está mais aceitando novas respostas.";
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6" style={{ fontFamily: `"${theme.font.body}", system-ui, sans-serif` }}>
+      <div className="text-center max-w-md">
+        <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+        <h1 className="font-display text-3xl mb-2">{title}</h1>
+        <p className="text-muted-foreground">{desc}</p>
+      </div>
     </div>
   );
 };

@@ -16,7 +16,7 @@ export interface FieldOption {
 
 export interface FieldLogicRule {
   id: string;
-  operator: "equals" | "not_equals" | "contains" | "greater_than" | "less_than";
+  operator: "equals" | "not_equals" | "contains" | "greater_than" | "less_than" | "is_empty" | "is_not_empty";
   value: string;
   action: "jump_to" | "skip" | "end";
   targetFieldId?: string;
@@ -244,33 +244,41 @@ export function computeScore(fields: FormField[], answers: Record<string, any>):
   return Math.max(0, Math.min(100, Math.round(total)));
 }
 
-// Find next visible field index based on logic
+// Find next visible field index based on logic.
+// Supports actions: "jump_to" (go to specific field), "end" (finish form),
+// "skip" (skip the NEXT field — useful for "if answered X, don't show next question").
 export function nextFieldIndex(fields: FormField[], currentIdx: number, answers: Record<string, any>): number {
   const current = fields[currentIdx];
   if (!current) return currentIdx + 1;
   const ans = answers[current.id];
+  let skipNext = false;
   for (const rule of current.logic || []) {
     const match = evaluateRule(rule, ans);
-    if (match && rule.action === "jump_to" && rule.targetFieldId) {
+    if (!match) continue;
+    if (rule.action === "jump_to" && rule.targetFieldId) {
       const idx = fields.findIndex((f) => f.id === rule.targetFieldId);
       if (idx > -1) return idx;
     }
-    if (match && rule.action === "end") return fields.length;
+    if (rule.action === "end") return fields.length;
+    if (rule.action === "skip") skipNext = true;
   }
-  return currentIdx + 1;
+  return currentIdx + (skipNext ? 2 : 1);
 }
 
 function evaluateRule(rule: FieldLogicRule, answer: any): boolean {
+  if (rule.operator === "is_empty") return answer == null || answer === "" || (Array.isArray(answer) && answer.length === 0);
+  if (rule.operator === "is_not_empty") return !(answer == null || answer === "" || (Array.isArray(answer) && answer.length === 0));
   if (answer == null) return false;
   const aStr = Array.isArray(answer) ? answer.join(",") : String(answer);
   const v = rule.value;
   switch (rule.operator) {
-    case "equals": return aStr === v;
-    case "not_equals": return aStr !== v;
+    case "equals": return Array.isArray(answer) ? answer.includes(v) : aStr === v;
+    case "not_equals": return Array.isArray(answer) ? !answer.includes(v) : aStr !== v;
     case "contains": return aStr.toLowerCase().includes(v.toLowerCase());
     case "greater_than": return Number(answer) > Number(v);
     case "less_than": return Number(answer) < Number(v);
   }
+  return false;
 }
 
 export function scoreColor(score: number) {

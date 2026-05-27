@@ -473,6 +473,7 @@ export type Database = {
           settings: Json
           slug: string
           status: Database["public"]["Enums"]["form_status"]
+          submissions_count: number
           theme: Json
           title: string
         }[]

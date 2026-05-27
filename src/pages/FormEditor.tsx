@@ -497,6 +497,10 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
       )}
 
       {!["welcome", "thank_you", "section"].includes(field.type) && (
+        <ValidationEditor field={field} onChange={onChange} />
+      )}
+
+      {!["welcome", "thank_you", "section"].includes(field.type) && (
         <div>
           <Separator />
           <div className="pt-4">
@@ -505,6 +509,68 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
           </div>
         </div>
       )}
+    </div>
+  );
+};
+
+const TEXT_FIELDS = ["short_text", "long_text", "email"];
+const NUMBER_FIELDS = ["number", "currency"];
+
+const ValidationEditor = ({ field, onChange }: { field: FormField; onChange: (p: Partial<FormField>) => void }) => {
+  const v = (field.validation || {}) as any;
+  const setV = (patch: Record<string, any>) => {
+    const next = { ...v, ...patch };
+    // strip empty strings so we don't persist noise
+    Object.keys(patch).forEach((k) => { if (next[k] === "" || next[k] == null) delete next[k]; });
+    onChange({ validation: next });
+  };
+  const isText = TEXT_FIELDS.includes(field.type);
+  const isNumber = NUMBER_FIELDS.includes(field.type);
+  if (!isText && !isNumber) return null;
+  return (
+    <div>
+      <Separator />
+      <div className="pt-4 space-y-3">
+        <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Validação avançada</Label>
+
+        {isText && (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Mín. caracteres</Label>
+              <Input type="number" min={0} value={v.minLength ?? ""} onChange={(e) => setV({ minLength: e.target.value === "" ? "" : Number(e.target.value) })} className="h-9" />
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Máx. caracteres</Label>
+              <Input type="number" min={1} value={v.maxLength ?? ""} onChange={(e) => setV({ maxLength: e.target.value === "" ? "" : Number(e.target.value) })} className="h-9" />
+            </div>
+          </div>
+        )}
+
+        {isNumber && (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Valor mínimo</Label>
+              <Input type="number" value={v.min ?? ""} onChange={(e) => setV({ min: e.target.value === "" ? "" : Number(e.target.value) })} className="h-9" />
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Valor máximo</Label>
+              <Input type="number" value={v.max ?? ""} onChange={(e) => setV({ max: e.target.value === "" ? "" : Number(e.target.value) })} className="h-9" />
+            </div>
+          </div>
+        )}
+
+        {isText && (
+          <div>
+            <Label className="text-[11px] text-muted-foreground mb-1 block">Regex personalizada (opcional)</Label>
+            <Input value={v.regex ?? ""} placeholder="^[A-Za-z]+$" onChange={(e) => setV({ regex: e.target.value })} className="h-9 font-mono text-xs" />
+          </div>
+        )}
+
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1 block">Mensagem de erro personalizada (opcional)</Label>
+          <Input value={v.errorMessage ?? ""} placeholder="Ex: Digite um nome válido" onChange={(e) => setV({ errorMessage: e.target.value })} className="h-9" />
+        </div>
+      </div>
     </div>
   );
 };
@@ -545,47 +611,74 @@ const LogicEditor = ({ field, fields, onChange }: { field: FormField; fields: Fo
     onChange(next);
   };
   const removeRule = (idx: number) => onChange(field.logic.filter((_, i) => i !== idx));
+  const hasOptions = HAS_OPTIONS.includes(field.type) || field.type === "yes_no";
+  const optionList: { value: string; label: string }[] = field.type === "yes_no"
+    ? [{ value: "yes", label: "Sim" }, { value: "no", label: "Não" }]
+    : (field.options || []).map((o) => ({ value: o.value, label: o.label }));
 
   return (
     <div className="space-y-3">
-      {(field.logic || []).map((rule, idx) => (
-        <Card key={rule.id} className="p-3 space-y-2 bg-muted/30">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium">Se a resposta...</span>
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeRule(idx)}><X className="h-3 w-3" /></Button>
-          </div>
-          <div className="flex gap-1.5">
-            <Select value={rule.operator} onValueChange={(v) => updateRule(idx, { operator: v })}>
-              <SelectTrigger className="h-8 text-xs flex-1"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="equals">é igual a</SelectItem>
-                <SelectItem value="not_equals">é diferente de</SelectItem>
-                <SelectItem value="contains">contém</SelectItem>
-                <SelectItem value="greater_than">maior que</SelectItem>
-                <SelectItem value="less_than">menor que</SelectItem>
-              </SelectContent>
-            </Select>
-            <Input value={rule.value} onChange={(e) => updateRule(idx, { value: e.target.value })} placeholder="valor" className="h-8 text-xs flex-1" />
-          </div>
-          <div className="flex gap-1.5 items-center">
-            <Select value={rule.action} onValueChange={(v) => updateRule(idx, { action: v })}>
-              <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="jump_to">pular para</SelectItem>
-                <SelectItem value="end">finalizar</SelectItem>
-              </SelectContent>
-            </Select>
-            {rule.action === "jump_to" && (
-              <Select value={rule.targetFieldId} onValueChange={(v) => updateRule(idx, { targetFieldId: v })}>
+      {(field.logic || []).length === 0 && (
+        <p className="text-[11px] text-muted-foreground bg-muted/40 rounded-lg p-2.5">
+          Crie regras como <em>"se a resposta for X, pule para Y"</em> ou <em>"finalize o formulário"</em>.
+        </p>
+      )}
+      {(field.logic || []).map((rule, idx) => {
+        const needsValue = rule.operator !== "is_empty" && rule.operator !== "is_not_empty";
+        return (
+          <Card key={rule.id} className="p-3 space-y-2 bg-muted/30">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium">Se a resposta...</span>
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeRule(idx)}><X className="h-3 w-3" /></Button>
+            </div>
+            <div className="flex gap-1.5">
+              <Select value={rule.operator} onValueChange={(v) => updateRule(idx, { operator: v })}>
                 <SelectTrigger className="h-8 text-xs flex-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {targets.map((t) => <SelectItem key={t.id} value={t.id}>{t.label.slice(0, 30)}</SelectItem>)}
+                  <SelectItem value="equals">é igual a</SelectItem>
+                  <SelectItem value="not_equals">é diferente de</SelectItem>
+                  <SelectItem value="contains">contém</SelectItem>
+                  <SelectItem value="greater_than">maior que</SelectItem>
+                  <SelectItem value="less_than">menor que</SelectItem>
+                  <SelectItem value="is_empty">está vazia</SelectItem>
+                  <SelectItem value="is_not_empty">não está vazia</SelectItem>
                 </SelectContent>
               </Select>
-            )}
-          </div>
-        </Card>
-      ))}
+              {needsValue && (
+                hasOptions ? (
+                  <Select value={rule.value} onValueChange={(v) => updateRule(idx, { value: v })}>
+                    <SelectTrigger className="h-8 text-xs flex-1"><SelectValue placeholder="opção" /></SelectTrigger>
+                    <SelectContent>
+                      {optionList.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input value={rule.value} onChange={(e) => updateRule(idx, { value: e.target.value })} placeholder="valor" className="h-8 text-xs flex-1" />
+                )
+              )}
+            </div>
+            <div className="flex gap-1.5 items-center">
+              <span className="text-xs text-muted-foreground">então</span>
+              <Select value={rule.action} onValueChange={(v) => updateRule(idx, { action: v })}>
+                <SelectTrigger className="h-8 text-xs w-36"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="jump_to">pular para…</SelectItem>
+                  <SelectItem value="skip">pular próxima</SelectItem>
+                  <SelectItem value="end">finalizar formulário</SelectItem>
+                </SelectContent>
+              </Select>
+              {rule.action === "jump_to" && (
+                <Select value={rule.targetFieldId} onValueChange={(v) => updateRule(idx, { targetFieldId: v })}>
+                  <SelectTrigger className="h-8 text-xs flex-1"><SelectValue placeholder="campo destino" /></SelectTrigger>
+                  <SelectContent>
+                    {targets.map((t) => <SelectItem key={t.id} value={t.id}>{(t.label || "(sem título)").slice(0, 40)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          </Card>
+        );
+      })}
       <Button variant="outline" size="sm" onClick={addRule} className="w-full"><Plus className="h-3.5 w-3.5 mr-1" />Adicionar regra</Button>
     </div>
   );
@@ -683,6 +776,14 @@ const WebhooksSection = ({ formId }: { formId: string }) => {
   );
 };
 
+const toLocalDateTime = (iso: string) => {
+  try {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch { return ""; }
+};
+
 const SettingsTab = ({ form, updateForm, onSave, saving }: any) => (
   <div className="flex-1 overflow-y-auto p-8">
     <div className="max-w-2xl mx-auto space-y-6">
@@ -708,6 +809,39 @@ const SettingsTab = ({ form, updateForm, onSave, saving }: any) => (
           <Label>Mostrar barra de progresso</Label>
           <Switch checked={form.settings?.showProgress !== false} onCheckedChange={(v) => updateForm({ settings: { ...form.settings, showProgress: v } })} />
         </div>
+
+        <Separator />
+        <div>
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">Disponibilidade</Label>
+          <p className="text-xs text-muted-foreground mt-1 mb-3">Defina quando o formulário deve parar de aceitar respostas.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Limite de respostas</Label>
+              <Input type="number" min={0} placeholder="Ilimitado" value={form.settings?.responseLimit ?? ""}
+                onChange={(e) => updateForm({ settings: { ...form.settings, responseLimit: e.target.value === "" ? null : Number(e.target.value) } })} />
+              <p className="text-[10px] text-muted-foreground">{form.submissions_count || 0} recebida(s) até agora.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Data de expiração</Label>
+              <Input type="datetime-local" value={form.settings?.expiresAt ? toLocalDateTime(form.settings.expiresAt) : ""}
+                onChange={(e) => updateForm({ settings: { ...form.settings, expiresAt: e.target.value ? new Date(e.target.value).toISOString() : null } })} />
+            </div>
+          </div>
+        </div>
+
+        <Separator />
+        <div>
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">Pontuação (Lead Score)</Label>
+          <div className="flex items-center justify-between mt-2">
+            <div>
+              <Label className="text-sm">Mostrar pontuação ao respondente</Label>
+              <p className="text-[11px] text-muted-foreground">Por padrão, o score fica oculto. Ative só se quiser exibir na tela final.</p>
+            </div>
+            <Switch checked={!!form.settings?.showScoreToRespondent} onCheckedChange={(v) => updateForm({ settings: { ...form.settings, showScoreToRespondent: v } })} />
+          </div>
+        </div>
+
+        <Separator />
         <div className="space-y-2">
           <Label>Cor primária</Label>
           <ColorPicker
