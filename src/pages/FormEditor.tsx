@@ -497,6 +497,10 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
       )}
 
       {!["welcome", "thank_you", "section"].includes(field.type) && (
+        <ValidationEditor field={field} onChange={onChange} />
+      )}
+
+      {!["welcome", "thank_you", "section"].includes(field.type) && (
         <div>
           <Separator />
           <div className="pt-4">
@@ -505,6 +509,68 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
           </div>
         </div>
       )}
+    </div>
+  );
+};
+
+const TEXT_FIELDS = ["short_text", "long_text", "email"];
+const NUMBER_FIELDS = ["number", "currency"];
+
+const ValidationEditor = ({ field, onChange }: { field: FormField; onChange: (p: Partial<FormField>) => void }) => {
+  const v = (field.validation || {}) as any;
+  const setV = (patch: Record<string, any>) => {
+    const next = { ...v, ...patch };
+    // strip empty strings so we don't persist noise
+    Object.keys(patch).forEach((k) => { if (next[k] === "" || next[k] == null) delete next[k]; });
+    onChange({ validation: next });
+  };
+  const isText = TEXT_FIELDS.includes(field.type);
+  const isNumber = NUMBER_FIELDS.includes(field.type);
+  if (!isText && !isNumber) return null;
+  return (
+    <div>
+      <Separator />
+      <div className="pt-4 space-y-3">
+        <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Validação avançada</Label>
+
+        {isText && (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Mín. caracteres</Label>
+              <Input type="number" min={0} value={v.minLength ?? ""} onChange={(e) => setV({ minLength: e.target.value === "" ? "" : Number(e.target.value) })} className="h-9" />
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Máx. caracteres</Label>
+              <Input type="number" min={1} value={v.maxLength ?? ""} onChange={(e) => setV({ maxLength: e.target.value === "" ? "" : Number(e.target.value) })} className="h-9" />
+            </div>
+          </div>
+        )}
+
+        {isNumber && (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Valor mínimo</Label>
+              <Input type="number" value={v.min ?? ""} onChange={(e) => setV({ min: e.target.value === "" ? "" : Number(e.target.value) })} className="h-9" />
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Valor máximo</Label>
+              <Input type="number" value={v.max ?? ""} onChange={(e) => setV({ max: e.target.value === "" ? "" : Number(e.target.value) })} className="h-9" />
+            </div>
+          </div>
+        )}
+
+        {isText && (
+          <div>
+            <Label className="text-[11px] text-muted-foreground mb-1 block">Regex personalizada (opcional)</Label>
+            <Input value={v.regex ?? ""} placeholder="^[A-Za-z]+$" onChange={(e) => setV({ regex: e.target.value })} className="h-9 font-mono text-xs" />
+          </div>
+        )}
+
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1 block">Mensagem de erro personalizada (opcional)</Label>
+          <Input value={v.errorMessage ?? ""} placeholder="Ex: Digite um nome válido" onChange={(e) => setV({ errorMessage: e.target.value })} className="h-9" />
+        </div>
+      </div>
     </div>
   );
 };
