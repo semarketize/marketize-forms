@@ -801,6 +801,39 @@ const SettingsTab = ({ form, updateForm, onSave, saving }: any) => (
           <Label>Mostrar barra de progresso</Label>
           <Switch checked={form.settings?.showProgress !== false} onCheckedChange={(v) => updateForm({ settings: { ...form.settings, showProgress: v } })} />
         </div>
+
+        <Separator />
+        <div>
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">Disponibilidade</Label>
+          <p className="text-xs text-muted-foreground mt-1 mb-3">Defina quando o formulário deve parar de aceitar respostas.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Limite de respostas</Label>
+              <Input type="number" min={0} placeholder="Ilimitado" value={form.settings?.responseLimit ?? ""}
+                onChange={(e) => updateForm({ settings: { ...form.settings, responseLimit: e.target.value === "" ? null : Number(e.target.value) } })} />
+              <p className="text-[10px] text-muted-foreground">{form.submissions_count || 0} recebida(s) até agora.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Data de expiração</Label>
+              <Input type="datetime-local" value={form.settings?.expiresAt ? toLocalDateTime(form.settings.expiresAt) : ""}
+                onChange={(e) => updateForm({ settings: { ...form.settings, expiresAt: e.target.value ? new Date(e.target.value).toISOString() : null } })} />
+            </div>
+          </div>
+        </div>
+
+        <Separator />
+        <div>
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">Pontuação (Lead Score)</Label>
+          <div className="flex items-center justify-between mt-2">
+            <div>
+              <Label className="text-sm">Mostrar pontuação ao respondente</Label>
+              <p className="text-[11px] text-muted-foreground">Por padrão, o score fica oculto. Ative só se quiser exibir na tela final.</p>
+            </div>
+            <Switch checked={!!form.settings?.showScoreToRespondent} onCheckedChange={(v) => updateForm({ settings: { ...form.settings, showScoreToRespondent: v } })} />
+          </div>
+        </div>
+
+        <Separator />
         <div className="space-y-2">
           <Label>Cor primária</Label>
           <ColorPicker
