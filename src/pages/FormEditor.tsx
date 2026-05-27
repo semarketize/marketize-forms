@@ -776,6 +776,14 @@ const WebhooksSection = ({ formId }: { formId: string }) => {
   );
 };
 
+const toLocalDateTime = (iso: string) => {
+  try {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch { return ""; }
+};
+
 const SettingsTab = ({ form, updateForm, onSave, saving }: any) => (
   <div className="flex-1 overflow-y-auto p-8">
     <div className="max-w-2xl mx-auto space-y-6">
