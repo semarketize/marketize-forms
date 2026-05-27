@@ -611,47 +611,74 @@ const LogicEditor = ({ field, fields, onChange }: { field: FormField; fields: Fo
     onChange(next);
   };
   const removeRule = (idx: number) => onChange(field.logic.filter((_, i) => i !== idx));
+  const hasOptions = HAS_OPTIONS.includes(field.type) || field.type === "yes_no";
+  const optionList: { value: string; label: string }[] = field.type === "yes_no"
+    ? [{ value: "yes", label: "Sim" }, { value: "no", label: "Não" }]
+    : (field.options || []).map((o) => ({ value: o.value, label: o.label }));
 
   return (
     <div className="space-y-3">
-      {(field.logic || []).map((rule, idx) => (
-        <Card key={rule.id} className="p-3 space-y-2 bg-muted/30">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium">Se a resposta...</span>
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeRule(idx)}><X className="h-3 w-3" /></Button>
-          </div>
-          <div className="flex gap-1.5">
-            <Select value={rule.operator} onValueChange={(v) => updateRule(idx, { operator: v })}>
-              <SelectTrigger className="h-8 text-xs flex-1"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="equals">é igual a</SelectItem>
-                <SelectItem value="not_equals">é diferente de</SelectItem>
-                <SelectItem value="contains">contém</SelectItem>
-                <SelectItem value="greater_than">maior que</SelectItem>
-                <SelectItem value="less_than">menor que</SelectItem>
-              </SelectContent>
-            </Select>
-            <Input value={rule.value} onChange={(e) => updateRule(idx, { value: e.target.value })} placeholder="valor" className="h-8 text-xs flex-1" />
-          </div>
-          <div className="flex gap-1.5 items-center">
-            <Select value={rule.action} onValueChange={(v) => updateRule(idx, { action: v })}>
-              <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="jump_to">pular para</SelectItem>
-                <SelectItem value="end">finalizar</SelectItem>
-              </SelectContent>
-            </Select>
-            {rule.action === "jump_to" && (
-              <Select value={rule.targetFieldId} onValueChange={(v) => updateRule(idx, { targetFieldId: v })}>
+      {(field.logic || []).length === 0 && (
+        <p className="text-[11px] text-muted-foreground bg-muted/40 rounded-lg p-2.5">
+          Crie regras como <em>"se a resposta for X, pule para Y"</em> ou <em>"finalize o formulário"</em>.
+        </p>
+      )}
+      {(field.logic || []).map((rule, idx) => {
+        const needsValue = rule.operator !== "is_empty" && rule.operator !== "is_not_empty";
+        return (
+          <Card key={rule.id} className="p-3 space-y-2 bg-muted/30">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium">Se a resposta...</span>
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeRule(idx)}><X className="h-3 w-3" /></Button>
+            </div>
+            <div className="flex gap-1.5">
+              <Select value={rule.operator} onValueChange={(v) => updateRule(idx, { operator: v })}>
                 <SelectTrigger className="h-8 text-xs flex-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {targets.map((t) => <SelectItem key={t.id} value={t.id}>{t.label.slice(0, 30)}</SelectItem>)}
+                  <SelectItem value="equals">é igual a</SelectItem>
+                  <SelectItem value="not_equals">é diferente de</SelectItem>
+                  <SelectItem value="contains">contém</SelectItem>
+                  <SelectItem value="greater_than">maior que</SelectItem>
+                  <SelectItem value="less_than">menor que</SelectItem>
+                  <SelectItem value="is_empty">está vazia</SelectItem>
+                  <SelectItem value="is_not_empty">não está vazia</SelectItem>
                 </SelectContent>
               </Select>
-            )}
-          </div>
-        </Card>
-      ))}
+              {needsValue && (
+                hasOptions ? (
+                  <Select value={rule.value} onValueChange={(v) => updateRule(idx, { value: v })}>
+                    <SelectTrigger className="h-8 text-xs flex-1"><SelectValue placeholder="opção" /></SelectTrigger>
+                    <SelectContent>
+                      {optionList.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input value={rule.value} onChange={(e) => updateRule(idx, { value: e.target.value })} placeholder="valor" className="h-8 text-xs flex-1" />
+                )
+              )}
+            </div>
+            <div className="flex gap-1.5 items-center">
+              <span className="text-xs text-muted-foreground">então</span>
+              <Select value={rule.action} onValueChange={(v) => updateRule(idx, { action: v })}>
+                <SelectTrigger className="h-8 text-xs w-36"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="jump_to">pular para…</SelectItem>
+                  <SelectItem value="skip">pular próxima</SelectItem>
+                  <SelectItem value="end">finalizar formulário</SelectItem>
+                </SelectContent>
+              </Select>
+              {rule.action === "jump_to" && (
+                <Select value={rule.targetFieldId} onValueChange={(v) => updateRule(idx, { targetFieldId: v })}>
+                  <SelectTrigger className="h-8 text-xs flex-1"><SelectValue placeholder="campo destino" /></SelectTrigger>
+                  <SelectContent>
+                    {targets.map((t) => <SelectItem key={t.id} value={t.id}>{(t.label || "(sem título)").slice(0, 40)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          </Card>
+        );
+      })}
       <Button variant="outline" size="sm" onClick={addRule} className="w-full"><Plus className="h-3.5 w-3.5 mr-1" />Adicionar regra</Button>
     </div>
   );
