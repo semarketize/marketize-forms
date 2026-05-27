@@ -16,7 +16,7 @@ export interface FieldOption {
 
 export interface FieldLogicRule {
   id: string;
-  operator: "equals" | "not_equals" | "contains" | "greater_than" | "less_than";
+  operator: "equals" | "not_equals" | "contains" | "greater_than" | "less_than" | "is_empty" | "is_not_empty";
   value: string;
   action: "jump_to" | "skip" | "end";
   targetFieldId?: string;
