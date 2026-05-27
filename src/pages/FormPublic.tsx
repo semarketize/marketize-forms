@@ -81,7 +81,21 @@ const FormPublic = ({ embed = false }: Props) => {
     </div>
   );
 
-  if (done) return <ThankYou form={form} />;
+  // ----- Closed-form checks (expiration / response limit) -----
+  const closedReason: "expired" | "limit" | null = useMemo(() => {
+    if (!form || isPreview) return null;
+    const exp = form.settings?.expiresAt;
+    if (exp) {
+      const d = new Date(exp);
+      if (!Number.isNaN(d.getTime()) && d.getTime() < Date.now()) return "expired";
+    }
+    const limit = form.settings?.responseLimit;
+    if (limit && Number(limit) > 0 && (form.submissions_count ?? 0) >= Number(limit)) return "limit";
+    return null;
+  }, [form, isPreview]);
+
+  if (closedReason) return <ClosedForm reason={closedReason} form={form} />;
+  if (done) return <ThankYou form={form} score={computeScore(fields, answers)} />;
   if (fields.length === 0) return (
     <div className="min-h-screen flex items-center justify-center p-6">
       <p className="text-muted-foreground">Este formulário ainda não tem campos.</p>
