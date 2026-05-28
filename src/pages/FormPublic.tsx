@@ -28,6 +28,33 @@ const FormPublic = ({ embed = false }: Props) => {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+
+  const storageKey = form?.id ? `mkz:form:${form.id}` : null;
+  const savePartialEnabled = form?.settings?.savePartial !== false;
+
+  // Restore from localStorage after form loads
+  useEffect(() => {
+    if (!storageKey || restored || isPreview || !savePartialEnabled) return;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data && typeof data === "object") {
+          if (data.answers && typeof data.answers === "object") setAnswers(data.answers);
+          if (typeof data.idx === "number" && data.idx > 0) setIdx(data.idx);
+        }
+      }
+    } catch { /* ignore */ }
+    setRestored(true);
+  }, [storageKey, restored, isPreview, savePartialEnabled]);
+
+  // Persist progress
+  useEffect(() => {
+    if (!storageKey || !restored || isPreview || !savePartialEnabled) return;
+    if (idx === 0 && Object.keys(answers).length === 0) return;
+    try { localStorage.setItem(storageKey, JSON.stringify({ idx, answers, ts: Date.now() })); } catch { /* ignore */ }
+  }, [storageKey, idx, answers, restored, isPreview, savePartialEnabled]);
 
   const previewTheme = useMemo(() => {
     const raw = searchParams.get("t");
