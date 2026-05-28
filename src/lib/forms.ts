@@ -180,8 +180,6 @@ export function defaultFieldValues(type: FieldType): Partial<FormField> {
       return { ...base, label: "Imagem", description: null, validation: { layout: "full" } };
     case "video_block":
       return { ...base, label: "Assista antes de continuar", validation: { autoplay: false } };
-    
-      return { ...base, label: "Nova seção" };
     case "multiple_choice":
     case "dropdown":
       return { ...base, label: "Escolha uma opção", options: [
