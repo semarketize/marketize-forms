@@ -255,6 +255,8 @@ const FormPublic = ({ embed = false }: Props) => {
       // 🔒 SEGURANÇA [VULN-11]: bloqueia javascript: / data: / vbscript: URLs
       // (CWE-601 Open Redirect → CWE-79 XSS). Aceita apenas https://.
       const redir = form.settings?.redirectUrl;
+      // Clear partial state on successful submit
+      if (storageKey) { try { localStorage.removeItem(storageKey); } catch { /* ignore */ } }
       if (typeof redir === "string" && /^https:\/\//i.test(redir)) {
         window.location.href = redir;
         return;
