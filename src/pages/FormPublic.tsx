@@ -367,10 +367,7 @@ const FormPublic = ({ embed = false }: Props) => {
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+            {...getAnimationProps(form.settings?.animation || "slide")}
             className={cn(
               "w-full",
               sideImage ? "max-w-5xl grid md:grid-cols-2 gap-10 items-center" : "max-w-2xl",
@@ -388,23 +385,25 @@ const FormPublic = ({ embed = false }: Props) => {
                 const align = (current as any).validation?.align
                   ?? (NON_INPUT_FIELDS.includes(current.type) ? "center" : "left");
                 const justify = align === "center" ? "justify-center" : align === "right" ? "justify-end" : "justify-start";
+                const startLabel = form.settings?.startLabel || "Começar";
+                const nextLabel = form.settings?.nextLabel || "OK";
+                const submitLabel = form.settings?.submitLabel || "Enviar";
+                const buttonLabel = current.type === "welcome" ? startLabel : isLast ? submitLabel : nextLabel;
                 return (
                   <div className={cn("mt-8 flex items-center gap-3", justify)}>
-                    <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
+                    <button onClick={() => next()} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : buttonLabel}>
                       {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando</span></> : (
-                        <>
-                          {current.type === "welcome" ? "Começar" : isLast ? "Enviar" : "OK"}
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </>
+                        <>{buttonLabel}<ArrowRight className="h-4 w-4" aria-hidden="true" /></>
                       )}
                     </button>
-                    {!["welcome"].includes(current.type) && (
+                    {current.type !== "welcome" && (
                       <span className="text-xs opacity-60">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
                     )}
                   </div>
                 );
               })()}
             </div>
+
 
             {sideImage && fieldImage.layout === "right" && (
               <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
