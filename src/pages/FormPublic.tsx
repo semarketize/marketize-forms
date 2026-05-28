@@ -30,6 +30,13 @@ const FormPublic = ({ embed = false }: Props) => {
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
 
+  const previewTheme = useMemo(() => {
+    const raw = searchParams.get("t");
+    if (!raw) return null;
+    try { return normalizeTheme(JSON.parse(raw)); } catch { return null; }
+  }, [searchParams]);
+  const isPreview = searchParams.get("preview") === "1";
+
   const storageKey = form?.id ? `mkz:form:${form.id}` : null;
   const savePartialEnabled = form?.settings?.savePartial !== false;
 
