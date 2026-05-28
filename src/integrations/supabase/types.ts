@@ -548,6 +548,9 @@ export type Database = {
         | "revenue_range"
         | "seniority"
         | "company_size"
+        | "image_block"
+        | "video_block"
+        | "transition"
       form_status: "draft" | "published" | "archived"
       lead_stage:
         | "new"
@@ -713,6 +716,9 @@ export const Constants = {
         "revenue_range",
         "seniority",
         "company_size",
+        "image_block",
+        "video_block",
+        "transition",
       ],
       form_status: ["draft", "published", "archived"],
       lead_stage: ["new", "contacted", "qualified", "proposal", "won", "lost"],
