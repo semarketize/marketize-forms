@@ -18,9 +18,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, AlignCenter, AlignRight, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building, Palette } from "lucide-react";
+import { ArrowLeft, GripVertical, Trash2, Plus, Loader2, Eye, Share2, X, Sparkles, Minus, CheckCircle2, Type, AlignLeft, AlignCenter, AlignRight, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building, Palette, Image as ImageIcon, Video, Hourglass } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, normalizeTheme, Theme, RADIUS_MAP } from "@/lib/forms";
+import { FIELD_LIBRARY, FormField, FieldType, defaultFieldValues, HAS_OPTIONS, SCOREABLE, NON_INPUT_FIELDS, normalizeTheme, Theme, RADIUS_MAP } from "@/lib/forms";
 import { PRESET_OPTIONS_BY_TYPE } from "@/lib/presetOptions";
 import { DesignPanel } from "@/components/form-design/DesignPanel";
 import { ColorPicker } from "@/components/form-design/ColorPicker";
@@ -29,7 +29,7 @@ import { ImageUploader } from "@/components/form-design/ImageUploader";
 import { cn } from "@/lib/utils";
 import { AITweakDialog } from "@/components/form-ai/AITweakDialog";
 
-const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building };
+const ICONS: Record<string, any> = { Sparkles, Minus, CheckCircle2, Type, AlignLeft, Mail, Phone, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft, Calendar, Upload, Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign, Users, Map, Compass, TrendingUp, Briefcase, Building, Image: ImageIcon, Video, Hourglass };
 
 const FormEditor = () => {
   const { id } = useParams();
@@ -337,7 +337,7 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
 
   const align: "left" | "center" | "right" =
     (field.validation as any)?.align ??
-    (["welcome", "thank_you", "section"].includes(field.type) ? "center" : "left");
+    (NON_INPUT_FIELDS.includes(field.type) ? "center" : "left");
 
   const setAlign = (v: string) => {
     if (!v) return;
@@ -362,7 +362,10 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
           <Input value={field.placeholder || ""} onChange={(e) => onChange({ placeholder: e.target.value })} className="mt-1.5" />
         </div>
       )}
-      {!["welcome", "thank_you", "section"].includes(field.type) && (
+      {(field.type === "image_block" || field.type === "video_block" || field.type === "transition") && (
+        <ContentBlockEditor field={field} onChange={onChange} />
+      )}
+      {!NON_INPUT_FIELDS.includes(field.type) && (
 
         <div className="flex items-center justify-between">
           <Label>Obrigatório</Label>
@@ -452,7 +455,7 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
         </div>
       )}
 
-      {!["welcome", "thank_you", "section"].includes(field.type) && (
+      {!NON_INPUT_FIELDS.includes(field.type) && (
         <div>
           <Separator />
           <div className="pt-4 space-y-3">
@@ -496,11 +499,11 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
         </div>
       )}
 
-      {!["welcome", "thank_you", "section"].includes(field.type) && (
+      {!NON_INPUT_FIELDS.includes(field.type) && (
         <ValidationEditor field={field} onChange={onChange} />
       )}
 
-      {!["welcome", "thank_you", "section"].includes(field.type) && (
+      {!NON_INPUT_FIELDS.includes(field.type) && (
         <div>
           <Separator />
           <div className="pt-4">
@@ -515,6 +518,68 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
 
 const TEXT_FIELDS = ["short_text", "long_text", "email"];
 const NUMBER_FIELDS = ["number", "currency"];
+
+const ContentBlockEditor = ({ field, onChange }: { field: FormField; onChange: (p: Partial<FormField>) => void }) => {
+  const v = (field.validation || {}) as any;
+  const setV = (patch: Record<string, any>) => onChange({ validation: { ...v, ...patch } as any });
+  if (field.type === "image_block") {
+    return (
+      <div className="space-y-3">
+        <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Imagem do bloco</Label>
+        <ImageUploader value={v.url} onChange={(url) => setV({ url })} label="Selecionar imagem" />
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1 block">Tamanho</Label>
+          <Select value={v.layout || "full"} onValueChange={(val) => setV({ layout: val })}>
+            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="small">Pequeno</SelectItem>
+              <SelectItem value="medium">Médio</SelectItem>
+              <SelectItem value="full">Largura total</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1 block">Texto alternativo (acessibilidade)</Label>
+          <Input value={v.alt || ""} onChange={(e) => setV({ alt: e.target.value })} placeholder="Descreva a imagem" className="h-9" />
+        </div>
+      </div>
+    );
+  }
+  if (field.type === "video_block") {
+    return (
+      <div className="space-y-3">
+        <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Vídeo (YouTube, Vimeo ou MP4)</Label>
+        <Input value={v.url || ""} onChange={(e) => setV({ url: e.target.value })} placeholder="https://youtu.be/..." className="h-9" />
+        <p className="text-[10px] text-muted-foreground">Cole a URL pública. Aceita YouTube, Vimeo e arquivos .mp4 diretos.</p>
+        <div className="flex items-center justify-between">
+          <Label className="text-sm">Autoplay (silencioso)</Label>
+          <Switch checked={!!v.autoplay} onCheckedChange={(val) => setV({ autoplay: val })} />
+        </div>
+        <div className="flex items-center justify-between">
+          <Label className="text-sm">Exigir assistir até o fim</Label>
+          <Switch checked={!!v.requireWatch} onCheckedChange={(val) => setV({ requireWatch: val })} />
+        </div>
+      </div>
+    );
+  }
+  // transition
+  return (
+    <div className="space-y-3">
+      <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Tela de transição</Label>
+      <p className="text-[11px] text-muted-foreground">Uma tela curta entre perguntas. Ótima para dividir seções ou criar suspense.</p>
+      <div className="flex items-center justify-between">
+        <Label className="text-sm">Avançar automaticamente</Label>
+        <Switch checked={!!v.autoAdvance} onCheckedChange={(val) => setV({ autoAdvance: val })} />
+      </div>
+      {v.autoAdvance && (
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1 block">Duração (segundos)</Label>
+          <Input type="number" min={1} max={20} value={v.duration ?? 3} onChange={(e) => setV({ duration: Number(e.target.value) || 3 })} className="h-9 w-24" />
+        </div>
+      )}
+    </div>
+  );
+};
 
 const ValidationEditor = ({ field, onChange }: { field: FormField; onChange: (p: Partial<FormField>) => void }) => {
   const v = (field.validation || {}) as any;
@@ -808,6 +873,44 @@ const SettingsTab = ({ form, updateForm, onSave, saving }: any) => (
         <div className="flex items-center justify-between">
           <Label>Mostrar barra de progresso</Label>
           <Switch checked={form.settings?.showProgress !== false} onCheckedChange={(v) => updateForm({ settings: { ...form.settings, showProgress: v } })} />
+        </div>
+        <div className="flex items-center justify-between">
+          <Label>
+            Salvar respostas parciais
+            <p className="text-[11px] text-muted-foreground font-normal mt-0.5">Restaura o progresso se o respondente fechar a aba.</p>
+          </Label>
+          <Switch checked={form.settings?.savePartial !== false} onCheckedChange={(v) => updateForm({ settings: { ...form.settings, savePartial: v } })} />
+        </div>
+
+        <Separator />
+        <div>
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">Experiência</Label>
+          <div className="grid grid-cols-2 gap-3 mt-2">
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Animação entre telas</Label>
+              <Select value={form.settings?.animation || "slide"} onValueChange={(val) => updateForm({ settings: { ...form.settings, animation: val } })}>
+                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="slide">Deslizar</SelectItem>
+                  <SelectItem value="fade">Fade</SelectItem>
+                  <SelectItem value="scale">Zoom</SelectItem>
+                  <SelectItem value="none">Sem animação</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Botão de início</Label>
+              <Input value={form.settings?.startLabel || ""} placeholder="Começar" onChange={(e) => updateForm({ settings: { ...form.settings, startLabel: e.target.value } })} className="h-9" />
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Botão de avanço</Label>
+              <Input value={form.settings?.nextLabel || ""} placeholder="OK" onChange={(e) => updateForm({ settings: { ...form.settings, nextLabel: e.target.value } })} className="h-9" />
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Botão de envio</Label>
+              <Input value={form.settings?.submitLabel || ""} placeholder="Enviar" onChange={(e) => updateForm({ settings: { ...form.settings, submitLabel: e.target.value } })} className="h-9" />
+            </div>
+          </div>
         </div>
 
         <Separator />

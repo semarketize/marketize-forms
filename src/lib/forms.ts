@@ -6,7 +6,13 @@ export type FieldType =
   // Mascarados / formatados
   | "currency" | "cpf" | "cnpj" | "cep" | "birth_date"
   // Qualificação pronta
-  | "age_range" | "state_br" | "region_br" | "revenue_range" | "seniority" | "company_size";
+  | "age_range" | "state_br" | "region_br" | "revenue_range" | "seniority" | "company_size"
+  // Blocos de conteúdo
+  | "image_block" | "video_block" | "transition";
+
+// Tipos que NÃO coletam resposta — pular validação, score, lógica
+export const NON_INPUT_FIELDS: FieldType[] = ["welcome", "thank_you", "section", "image_block", "video_block", "transition"];
+export const isNonInput = (t: FieldType) => NON_INPUT_FIELDS.includes(t);
 
 export interface FieldOption {
   id: string;
@@ -100,7 +106,11 @@ export const RADIUS_MAP: Record<ButtonRadius, string> = {
 export const FIELD_LIBRARY: { type: FieldType; label: string; icon: string; group: string }[] = [
   { type: "welcome", label: "Tela de boas-vindas", icon: "Sparkles", group: "Estrutura" },
   { type: "section", label: "Quebra de seção", icon: "Minus", group: "Estrutura" },
+  { type: "transition", label: "Tela de transição", icon: "Hourglass", group: "Estrutura" },
   { type: "thank_you", label: "Tela de agradecimento", icon: "CheckCircle2", group: "Estrutura" },
+
+  { type: "image_block", label: "Imagem (bloco)", icon: "Image", group: "Conteúdo" },
+  { type: "video_block", label: "Vídeo embed", icon: "Video", group: "Conteúdo" },
 
   { type: "short_text", label: "Texto curto", icon: "Type", group: "Básicos" },
   { type: "long_text", label: "Texto longo", icon: "AlignLeft", group: "Básicos" },
@@ -164,6 +174,12 @@ export function defaultFieldValues(type: FieldType): Partial<FormField> {
       return { ...base, label: "Obrigado pela resposta!", description: "Em breve entraremos em contato" };
     case "section":
       return { ...base, label: "Nova seção" };
+    case "transition":
+      return { ...base, label: "Vamos seguir!", description: "Estamos preparando as próximas perguntas para você." };
+    case "image_block":
+      return { ...base, label: "Imagem", description: null, validation: { layout: "full" } };
+    case "video_block":
+      return { ...base, label: "Assista antes de continuar", validation: { autoplay: false } };
     case "multiple_choice":
     case "dropdown":
       return { ...base, label: "Escolha uma opção", options: [

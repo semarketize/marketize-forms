@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, ArrowRight, ArrowDown, Check, Star, AlertCircle } from "lucide-react";
-import { FormField, computeScore, nextFieldIndex, normalizeTheme, Theme, RADIUS_MAP } from "@/lib/forms";
+import { FormField, computeScore, nextFieldIndex, normalizeTheme, Theme, RADIUS_MAP, NON_INPUT_FIELDS } from "@/lib/forms";
 import { FONTS } from "@/lib/themePresets";
 import { isValidCPF, isValidCNPJ, isValidCEP, isValidBirth } from "@/lib/masks";
 import {
@@ -28,6 +28,7 @@ const FormPublic = ({ embed = false }: Props) => {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
 
   const previewTheme = useMemo(() => {
     const raw = searchParams.get("t");
@@ -35,6 +36,33 @@ const FormPublic = ({ embed = false }: Props) => {
     try { return normalizeTheme(JSON.parse(raw)); } catch { return null; }
   }, [searchParams]);
   const isPreview = searchParams.get("preview") === "1";
+
+  const storageKey = form?.id ? `mkz:form:${form.id}` : null;
+  const savePartialEnabled = form?.settings?.savePartial !== false;
+
+  // Restore from localStorage after form loads
+  useEffect(() => {
+    if (!storageKey || restored || isPreview || !savePartialEnabled) return;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data && typeof data === "object") {
+          if (data.answers && typeof data.answers === "object") setAnswers(data.answers);
+          if (typeof data.idx === "number" && data.idx > 0) setIdx(data.idx);
+        }
+      }
+    } catch { /* ignore */ }
+    setRestored(true);
+  }, [storageKey, restored, isPreview, savePartialEnabled]);
+
+  // Persist progress
+  useEffect(() => {
+    if (!storageKey || !restored || isPreview || !savePartialEnabled) return;
+    if (idx === 0 && Object.keys(answers).length === 0) return;
+    try { localStorage.setItem(storageKey, JSON.stringify({ idx, answers, ts: Date.now() })); } catch { /* ignore */ }
+  }, [storageKey, idx, answers, restored, isPreview, savePartialEnabled]);
+
 
   useEffect(() => {
     if (!slug) return;
@@ -112,7 +140,7 @@ const FormPublic = ({ embed = false }: Props) => {
   };
 
   const validate = (overrideValue?: any): boolean => {
-    if (["welcome", "thank_you", "section"].includes(current.type)) return true;
+    if (NON_INPUT_FIELDS.includes(current.type)) return true;
     const a = overrideValue !== undefined ? overrideValue : answers[current.id];
     const v = (current.validation as any) || {};
     const customMsg: string | undefined = v.errorMessage;
@@ -227,6 +255,8 @@ const FormPublic = ({ embed = false }: Props) => {
       // 🔒 SEGURANÇA [VULN-11]: bloqueia javascript: / data: / vbscript: URLs
       // (CWE-601 Open Redirect → CWE-79 XSS). Aceita apenas https://.
       const redir = form.settings?.redirectUrl;
+      // Clear partial state on successful submit
+      if (storageKey) { try { localStorage.removeItem(storageKey); } catch { /* ignore */ } }
       if (typeof redir === "string" && /^https:\/\//i.test(redir)) {
         window.location.href = redir;
         return;
@@ -337,10 +367,7 @@ const FormPublic = ({ embed = false }: Props) => {
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+            {...getAnimationProps(form.settings?.animation || "slide")}
             className={cn(
               "w-full",
               sideImage ? "max-w-5xl grid md:grid-cols-2 gap-10 items-center" : "max-w-2xl",
@@ -356,25 +383,27 @@ const FormPublic = ({ embed = false }: Props) => {
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               {(() => {
                 const align = (current as any).validation?.align
-                  ?? (["welcome", "thank_you", "section"].includes(current.type) ? "center" : "left");
+                  ?? (NON_INPUT_FIELDS.includes(current.type) ? "center" : "left");
                 const justify = align === "center" ? "justify-center" : align === "right" ? "justify-end" : "justify-start";
+                const startLabel = form.settings?.startLabel || "Começar";
+                const nextLabel = form.settings?.nextLabel || "OK";
+                const submitLabel = form.settings?.submitLabel || "Enviar";
+                const buttonLabel = current.type === "welcome" ? startLabel : isLast ? submitLabel : nextLabel;
                 return (
                   <div className={cn("mt-8 flex items-center gap-3", justify)}>
-                    <button onClick={next} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : (current.type === "welcome" ? "Começar" : isLast ? "Enviar formulário" : "Avançar")}>
+                    <button onClick={() => next()} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : buttonLabel}>
                       {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando</span></> : (
-                        <>
-                          {current.type === "welcome" ? "Começar" : isLast ? "Enviar" : "OK"}
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                        </>
+                        <>{buttonLabel}<ArrowRight className="h-4 w-4" aria-hidden="true" /></>
                       )}
                     </button>
-                    {!["welcome"].includes(current.type) && (
+                    {current.type !== "welcome" && (
                       <span className="text-xs opacity-60">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
                     )}
                   </div>
                 );
               })()}
             </div>
+
 
             {sideImage && fieldImage.layout === "right" && (
               <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
@@ -407,7 +436,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
 
   const align: "left" | "center" | "right" =
     field.validation?.align ??
-    (["welcome", "thank_you", "section"].includes(field.type) ? "center" : "left");
+    (NON_INPUT_FIELDS.includes(field.type) ? "center" : "left");
   const alignClass = align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left";
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -440,6 +469,25 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
         {field.description && <p className="text-lg opacity-70">{field.description}</p>}
       </div>
     );
+  }
+  if (field.type === "transition") {
+    return <TransitionBlock field={field} headingStyle={headingStyle} primary={primary} onSubmit={onSubmit} alignClass={alignClass} align={align} />;
+  }
+  if (field.type === "image_block") {
+    const v = field.validation || {};
+    const sizeClass = v.layout === "small" ? "max-w-sm" : v.layout === "medium" ? "max-w-lg" : "max-w-full";
+    return (
+      <div className={alignClass}>
+        {field.label && <h2 className="text-3xl mb-4 font-semibold" style={headingStyle}>{field.label}</h2>}
+        {v.url ? (
+          <img src={v.url} alt={v.alt || ""} className={cn("rounded-2xl w-full h-auto object-cover mx-auto", sizeClass)} loading="lazy" />
+        ) : <div className="rounded-2xl border-2 border-dashed border-current/20 p-12 text-sm opacity-60">Imagem não definida</div>}
+        {field.description && <p className="opacity-70 mt-4">{field.description}</p>}
+      </div>
+    );
+  }
+  if (field.type === "video_block") {
+    return <VideoBlock field={field} headingStyle={headingStyle} alignClass={alignClass} />;
   }
 
   const Header = (
@@ -693,6 +741,87 @@ const ClosedForm = ({ reason, form }: { reason: "expired" | "limit"; form: any }
         <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
         <h1 className="font-display text-3xl mb-2">{title}</h1>
         <p className="text-muted-foreground">{desc}</p>
+      </div>
+    </div>
+  );
+};
+
+// ---------- Animation helpers ----------
+function getAnimationProps(kind: string) {
+  const transition = { duration: 0.35, ease: [0.4, 0, 0.2, 1] as const };
+  switch (kind) {
+    case "fade":
+      return { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition };
+    case "scale":
+      return { initial: { opacity: 0, scale: 0.96 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.98 }, transition };
+    case "none":
+      return { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 1 }, transition: { duration: 0 } };
+    case "slide":
+    default:
+      return { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -20 }, transition };
+  }
+}
+
+// ---------- Content blocks ----------
+const TransitionBlock = ({ field, headingStyle, primary, onSubmit, alignClass }: any) => {
+  const v = field.validation || {};
+  useEffect(() => {
+    if (!v.autoAdvance) return;
+    const t = setTimeout(() => onSubmit(), Math.max(1, Number(v.duration) || 3) * 1000);
+    return () => clearTimeout(t);
+  }, [field.id]);
+  return (
+    <div className={alignClass}>
+      <div className="inline-flex h-14 w-14 rounded-full items-center justify-center mb-6" style={{ background: `hsl(${primary} / 0.15)` }}>
+        <Loader2 className="h-6 w-6 animate-spin" style={{ color: `hsl(${primary})` }} />
+      </div>
+      <h2 className="text-4xl md:text-5xl mb-3 leading-tight font-semibold" style={headingStyle}>{field.label}</h2>
+      {field.description && <p className="text-lg opacity-70">{field.description}</p>}
+    </div>
+  );
+};
+
+function parseVideoUrl(url: string): { kind: "youtube" | "vimeo" | "mp4" | "unknown"; embed?: string } {
+  if (!url) return { kind: "unknown" };
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "youtu.be") {
+      const id = u.pathname.replace(/^\//, "");
+      if (id) return { kind: "youtube", embed: `https://www.youtube.com/embed/${id}` };
+    }
+    if (host.endsWith("youtube.com")) {
+      const id = u.searchParams.get("v") || u.pathname.split("/embed/")[1];
+      if (id) return { kind: "youtube", embed: `https://www.youtube.com/embed/${id}` };
+    }
+    if (host.endsWith("vimeo.com")) {
+      const id = u.pathname.split("/").filter(Boolean).pop();
+      if (id && /^\d+$/.test(id)) return { kind: "vimeo", embed: `https://player.vimeo.com/video/${id}` };
+    }
+    if (/\.(mp4|webm|ogg)$/i.test(u.pathname)) return { kind: "mp4" };
+  } catch { /* ignore */ }
+  return { kind: "unknown" };
+}
+
+const VideoBlock = ({ field, headingStyle, alignClass }: any) => {
+  const v = field.validation || {};
+  const parsed = useMemo(() => parseVideoUrl(v.url || ""), [v.url]);
+  const autoplay = !!v.autoplay;
+  return (
+    <div className={alignClass}>
+      {field.label && <h2 className="text-3xl md:text-4xl mb-4 leading-tight font-semibold" style={headingStyle}>{field.label}</h2>}
+      {field.description && <p className="opacity-70 mb-4">{field.description}</p>}
+      <div className="aspect-video rounded-2xl overflow-hidden bg-black/80 max-w-3xl mx-auto">
+        {parsed.kind === "youtube" || parsed.kind === "vimeo" ? (
+          <iframe
+            src={`${parsed.embed}${parsed.embed?.includes("?") ? "&" : "?"}${autoplay ? "autoplay=1&muted=1" : ""}`}
+            className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen title={field.label || "Vídeo"}
+          />
+        ) : parsed.kind === "mp4" ? (
+          <video src={v.url} className="w-full h-full" controls autoPlay={autoplay} muted={autoplay} playsInline />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-white/70 text-sm">URL de vídeo inválida</div>
+        )}
       </div>
     </div>
   );
