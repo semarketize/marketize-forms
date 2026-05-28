@@ -362,6 +362,9 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
           <Input value={field.placeholder || ""} onChange={(e) => onChange({ placeholder: e.target.value })} className="mt-1.5" />
         </div>
       )}
+      {(field.type === "image_block" || field.type === "video_block" || field.type === "transition") && (
+        <ContentBlockEditor field={field} onChange={onChange} />
+      )}
       {!NON_INPUT_FIELDS.includes(field.type) && (
 
         <div className="flex items-center justify-between">
