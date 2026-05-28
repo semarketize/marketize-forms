@@ -6,7 +6,13 @@ export type FieldType =
   // Mascarados / formatados
   | "currency" | "cpf" | "cnpj" | "cep" | "birth_date"
   // Qualificação pronta
-  | "age_range" | "state_br" | "region_br" | "revenue_range" | "seniority" | "company_size";
+  | "age_range" | "state_br" | "region_br" | "revenue_range" | "seniority" | "company_size"
+  // Blocos de conteúdo
+  | "image_block" | "video_block" | "transition";
+
+// Tipos que NÃO coletam resposta — pular validação, score, lógica
+export const NON_INPUT_FIELDS: FieldType[] = ["welcome", "thank_you", "section", "image_block", "video_block", "transition"];
+export const isNonInput = (t: FieldType) => NON_INPUT_FIELDS.includes(t);
 
 export interface FieldOption {
   id: string;
