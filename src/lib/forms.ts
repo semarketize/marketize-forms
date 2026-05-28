@@ -174,6 +174,14 @@ export function defaultFieldValues(type: FieldType): Partial<FormField> {
       return { ...base, label: "Obrigado pela resposta!", description: "Em breve entraremos em contato" };
     case "section":
       return { ...base, label: "Nova seção" };
+    case "transition":
+      return { ...base, label: "Vamos seguir!", description: "Estamos preparando as próximas perguntas para você." };
+    case "image_block":
+      return { ...base, label: "Imagem", description: null, validation: { layout: "full" } };
+    case "video_block":
+      return { ...base, label: "Assista antes de continuar", validation: { autoplay: false } };
+    case "_section_stub":
+      return { ...base, label: "Nova seção" };
     case "multiple_choice":
     case "dropdown":
       return { ...base, label: "Escolha uma opção", options: [
