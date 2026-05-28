@@ -63,12 +63,6 @@ const FormPublic = ({ embed = false }: Props) => {
     try { localStorage.setItem(storageKey, JSON.stringify({ idx, answers, ts: Date.now() })); } catch { /* ignore */ }
   }, [storageKey, idx, answers, restored, isPreview, savePartialEnabled]);
 
-  const previewTheme = useMemo(() => {
-    const raw = searchParams.get("t");
-    if (!raw) return null;
-    try { return normalizeTheme(JSON.parse(raw)); } catch { return null; }
-  }, [searchParams]);
-  const isPreview = searchParams.get("preview") === "1";
 
   useEffect(() => {
     if (!slug) return;
