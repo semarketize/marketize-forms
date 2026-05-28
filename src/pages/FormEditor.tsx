@@ -337,7 +337,7 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
 
   const align: "left" | "center" | "right" =
     (field.validation as any)?.align ??
-    (["welcome", "thank_you", "section"].includes(field.type) ? "center" : "left");
+    (NON_INPUT_FIELDS.includes(field.type) ? "center" : "left");
 
   const setAlign = (v: string) => {
     if (!v) return;
@@ -362,7 +362,7 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
           <Input value={field.placeholder || ""} onChange={(e) => onChange({ placeholder: e.target.value })} className="mt-1.5" />
         </div>
       )}
-      {!["welcome", "thank_you", "section"].includes(field.type) && (
+      {!NON_INPUT_FIELDS.includes(field.type) && (
 
         <div className="flex items-center justify-between">
           <Label>Obrigatório</Label>
@@ -452,7 +452,7 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
         </div>
       )}
 
-      {!["welcome", "thank_you", "section"].includes(field.type) && (
+      {!NON_INPUT_FIELDS.includes(field.type) && (
         <div>
           <Separator />
           <div className="pt-4 space-y-3">
@@ -496,11 +496,11 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
         </div>
       )}
 
-      {!["welcome", "thank_you", "section"].includes(field.type) && (
+      {!NON_INPUT_FIELDS.includes(field.type) && (
         <ValidationEditor field={field} onChange={onChange} />
       )}
 
-      {!["welcome", "thank_you", "section"].includes(field.type) && (
+      {!NON_INPUT_FIELDS.includes(field.type) && (
         <div>
           <Separator />
           <div className="pt-4">

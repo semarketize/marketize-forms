@@ -112,7 +112,7 @@ const FormPublic = ({ embed = false }: Props) => {
   };
 
   const validate = (overrideValue?: any): boolean => {
-    if (["welcome", "thank_you", "section"].includes(current.type)) return true;
+    if (NON_INPUT_FIELDS.includes(current.type)) return true;
     const a = overrideValue !== undefined ? overrideValue : answers[current.id];
     const v = (current.validation as any) || {};
     const customMsg: string | undefined = v.errorMessage;
@@ -356,7 +356,7 @@ const FormPublic = ({ embed = false }: Props) => {
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               {(() => {
                 const align = (current as any).validation?.align
-                  ?? (["welcome", "thank_you", "section"].includes(current.type) ? "center" : "left");
+                  ?? (NON_INPUT_FIELDS.includes(current.type) ? "center" : "left");
                 const justify = align === "center" ? "justify-center" : align === "right" ? "justify-end" : "justify-start";
                 return (
                   <div className={cn("mt-8 flex items-center gap-3", justify)}>
@@ -407,7 +407,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
 
   const align: "left" | "center" | "right" =
     field.validation?.align ??
-    (["welcome", "thank_you", "section"].includes(field.type) ? "center" : "left");
+    (NON_INPUT_FIELDS.includes(field.type) ? "center" : "left");
   const alignClass = align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left";
 
   const onKey = (e: React.KeyboardEvent) => {
