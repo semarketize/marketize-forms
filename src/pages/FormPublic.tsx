@@ -746,4 +746,85 @@ const ClosedForm = ({ reason, form }: { reason: "expired" | "limit"; form: any }
   );
 };
 
+// ---------- Animation helpers ----------
+function getAnimationProps(kind: string) {
+  const transition = { duration: 0.35, ease: [0.4, 0, 0.2, 1] as const };
+  switch (kind) {
+    case "fade":
+      return { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition };
+    case "scale":
+      return { initial: { opacity: 0, scale: 0.96 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.98 }, transition };
+    case "none":
+      return { initial: false as const, animate: { opacity: 1 }, exit: { opacity: 1 }, transition: { duration: 0 } };
+    case "slide":
+    default:
+      return { initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -20 }, transition };
+  }
+}
+
+// ---------- Content blocks ----------
+const TransitionBlock = ({ field, headingStyle, primary, onSubmit, alignClass }: any) => {
+  const v = field.validation || {};
+  useEffect(() => {
+    if (!v.autoAdvance) return;
+    const t = setTimeout(() => onSubmit(), Math.max(1, Number(v.duration) || 3) * 1000);
+    return () => clearTimeout(t);
+  }, [field.id]);
+  return (
+    <div className={alignClass}>
+      <div className="inline-flex h-14 w-14 rounded-full items-center justify-center mb-6" style={{ background: `hsl(${primary} / 0.15)` }}>
+        <Loader2 className="h-6 w-6 animate-spin" style={{ color: `hsl(${primary})` }} />
+      </div>
+      <h2 className="text-4xl md:text-5xl mb-3 leading-tight font-semibold" style={headingStyle}>{field.label}</h2>
+      {field.description && <p className="text-lg opacity-70">{field.description}</p>}
+    </div>
+  );
+};
+
+function parseVideoUrl(url: string): { kind: "youtube" | "vimeo" | "mp4" | "unknown"; embed?: string } {
+  if (!url) return { kind: "unknown" };
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "youtu.be") {
+      const id = u.pathname.replace(/^\//, "");
+      if (id) return { kind: "youtube", embed: `https://www.youtube.com/embed/${id}` };
+    }
+    if (host.endsWith("youtube.com")) {
+      const id = u.searchParams.get("v") || u.pathname.split("/embed/")[1];
+      if (id) return { kind: "youtube", embed: `https://www.youtube.com/embed/${id}` };
+    }
+    if (host.endsWith("vimeo.com")) {
+      const id = u.pathname.split("/").filter(Boolean).pop();
+      if (id && /^\d+$/.test(id)) return { kind: "vimeo", embed: `https://player.vimeo.com/video/${id}` };
+    }
+    if (/\.(mp4|webm|ogg)$/i.test(u.pathname)) return { kind: "mp4" };
+  } catch { /* ignore */ }
+  return { kind: "unknown" };
+}
+
+const VideoBlock = ({ field, headingStyle, alignClass }: any) => {
+  const v = field.validation || {};
+  const parsed = useMemo(() => parseVideoUrl(v.url || ""), [v.url]);
+  const autoplay = !!v.autoplay;
+  return (
+    <div className={alignClass}>
+      {field.label && <h2 className="text-3xl md:text-4xl mb-4 leading-tight font-semibold" style={headingStyle}>{field.label}</h2>}
+      {field.description && <p className="opacity-70 mb-4">{field.description}</p>}
+      <div className="aspect-video rounded-2xl overflow-hidden bg-black/80 max-w-3xl mx-auto">
+        {parsed.kind === "youtube" || parsed.kind === "vimeo" ? (
+          <iframe
+            src={`${parsed.embed}${parsed.embed?.includes("?") ? "&" : "?"}${autoplay ? "autoplay=1&muted=1" : ""}`}
+            className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen title={field.label || "Vídeo"}
+          />
+        ) : parsed.kind === "mp4" ? (
+          <video src={v.url} className="w-full h-full" controls autoPlay={autoplay} muted={autoplay} playsInline />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-white/70 text-sm">URL de vídeo inválida</div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export default FormPublic;
