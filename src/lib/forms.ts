@@ -106,7 +106,11 @@ export const RADIUS_MAP: Record<ButtonRadius, string> = {
 export const FIELD_LIBRARY: { type: FieldType; label: string; icon: string; group: string }[] = [
   { type: "welcome", label: "Tela de boas-vindas", icon: "Sparkles", group: "Estrutura" },
   { type: "section", label: "Quebra de seção", icon: "Minus", group: "Estrutura" },
+  { type: "transition", label: "Tela de transição", icon: "Hourglass", group: "Estrutura" },
   { type: "thank_you", label: "Tela de agradecimento", icon: "CheckCircle2", group: "Estrutura" },
+
+  { type: "image_block", label: "Imagem (bloco)", icon: "Image", group: "Conteúdo" },
+  { type: "video_block", label: "Vídeo embed", icon: "Video", group: "Conteúdo" },
 
   { type: "short_text", label: "Texto curto", icon: "Type", group: "Básicos" },
   { type: "long_text", label: "Texto longo", icon: "AlignLeft", group: "Básicos" },
