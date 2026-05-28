@@ -470,6 +470,25 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
       </div>
     );
   }
+  if (field.type === "transition") {
+    return <TransitionBlock field={field} headingStyle={headingStyle} primary={primary} onSubmit={onSubmit} alignClass={alignClass} align={align} />;
+  }
+  if (field.type === "image_block") {
+    const v = field.validation || {};
+    const sizeClass = v.layout === "small" ? "max-w-sm" : v.layout === "medium" ? "max-w-lg" : "max-w-full";
+    return (
+      <div className={alignClass}>
+        {field.label && <h2 className="text-3xl mb-4 font-semibold" style={headingStyle}>{field.label}</h2>}
+        {v.url ? (
+          <img src={v.url} alt={v.alt || ""} className={cn("rounded-2xl w-full h-auto object-cover mx-auto", sizeClass)} loading="lazy" />
+        ) : <div className="rounded-2xl border-2 border-dashed border-current/20 p-12 text-sm opacity-60">Imagem não definida</div>}
+        {field.description && <p className="opacity-70 mt-4">{field.description}</p>}
+      </div>
+    );
+  }
+  if (field.type === "video_block") {
+    return <VideoBlock field={field} headingStyle={headingStyle} alignClass={alignClass} />;
+  }
 
   const Header = (
     <div className={cn("mb-6", alignClass)}>
