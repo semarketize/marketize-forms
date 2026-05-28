@@ -519,6 +519,68 @@ const FieldProperties = ({ field, fields, theme, onChange, onChangeTheme }: { fi
 const TEXT_FIELDS = ["short_text", "long_text", "email"];
 const NUMBER_FIELDS = ["number", "currency"];
 
+const ContentBlockEditor = ({ field, onChange }: { field: FormField; onChange: (p: Partial<FormField>) => void }) => {
+  const v = (field.validation || {}) as any;
+  const setV = (patch: Record<string, any>) => onChange({ validation: { ...v, ...patch } as any });
+  if (field.type === "image_block") {
+    return (
+      <div className="space-y-3">
+        <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Imagem do bloco</Label>
+        <ImageUploader value={v.url} onChange={(url) => setV({ url })} label="Selecionar imagem" />
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1 block">Tamanho</Label>
+          <Select value={v.layout || "full"} onValueChange={(val) => setV({ layout: val })}>
+            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="small">Pequeno</SelectItem>
+              <SelectItem value="medium">Médio</SelectItem>
+              <SelectItem value="full">Largura total</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1 block">Texto alternativo (acessibilidade)</Label>
+          <Input value={v.alt || ""} onChange={(e) => setV({ alt: e.target.value })} placeholder="Descreva a imagem" className="h-9" />
+        </div>
+      </div>
+    );
+  }
+  if (field.type === "video_block") {
+    return (
+      <div className="space-y-3">
+        <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Vídeo (YouTube, Vimeo ou MP4)</Label>
+        <Input value={v.url || ""} onChange={(e) => setV({ url: e.target.value })} placeholder="https://youtu.be/..." className="h-9" />
+        <p className="text-[10px] text-muted-foreground">Cole a URL pública. Aceita YouTube, Vimeo e arquivos .mp4 diretos.</p>
+        <div className="flex items-center justify-between">
+          <Label className="text-sm">Autoplay (silencioso)</Label>
+          <Switch checked={!!v.autoplay} onCheckedChange={(val) => setV({ autoplay: val })} />
+        </div>
+        <div className="flex items-center justify-between">
+          <Label className="text-sm">Exigir assistir até o fim</Label>
+          <Switch checked={!!v.requireWatch} onCheckedChange={(val) => setV({ requireWatch: val })} />
+        </div>
+      </div>
+    );
+  }
+  // transition
+  return (
+    <div className="space-y-3">
+      <Label className="text-xs uppercase tracking-wide text-muted-foreground block">Tela de transição</Label>
+      <p className="text-[11px] text-muted-foreground">Uma tela curta entre perguntas. Ótima para dividir seções ou criar suspense.</p>
+      <div className="flex items-center justify-between">
+        <Label className="text-sm">Avançar automaticamente</Label>
+        <Switch checked={!!v.autoAdvance} onCheckedChange={(val) => setV({ autoAdvance: val })} />
+      </div>
+      {v.autoAdvance && (
+        <div>
+          <Label className="text-[11px] text-muted-foreground mb-1 block">Duração (segundos)</Label>
+          <Input type="number" min={1} max={20} value={v.duration ?? 3} onChange={(e) => setV({ duration: Number(e.target.value) || 3 })} className="h-9 w-24" />
+        </div>
+      )}
+    </div>
+  );
+};
+
 const ValidationEditor = ({ field, onChange }: { field: FormField; onChange: (p: Partial<FormField>) => void }) => {
   const v = (field.validation || {}) as any;
   const setV = (patch: Record<string, any>) => {
