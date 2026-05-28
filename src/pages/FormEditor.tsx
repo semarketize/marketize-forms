@@ -874,6 +874,44 @@ const SettingsTab = ({ form, updateForm, onSave, saving }: any) => (
           <Label>Mostrar barra de progresso</Label>
           <Switch checked={form.settings?.showProgress !== false} onCheckedChange={(v) => updateForm({ settings: { ...form.settings, showProgress: v } })} />
         </div>
+        <div className="flex items-center justify-between">
+          <Label>
+            Salvar respostas parciais
+            <p className="text-[11px] text-muted-foreground font-normal mt-0.5">Restaura o progresso se o respondente fechar a aba.</p>
+          </Label>
+          <Switch checked={form.settings?.savePartial !== false} onCheckedChange={(v) => updateForm({ settings: { ...form.settings, savePartial: v } })} />
+        </div>
+
+        <Separator />
+        <div>
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">Experiência</Label>
+          <div className="grid grid-cols-2 gap-3 mt-2">
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Animação entre telas</Label>
+              <Select value={form.settings?.animation || "slide"} onValueChange={(val) => updateForm({ settings: { ...form.settings, animation: val } })}>
+                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="slide">Deslizar</SelectItem>
+                  <SelectItem value="fade">Fade</SelectItem>
+                  <SelectItem value="scale">Zoom</SelectItem>
+                  <SelectItem value="none">Sem animação</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Botão de início</Label>
+              <Input value={form.settings?.startLabel || ""} placeholder="Começar" onChange={(e) => updateForm({ settings: { ...form.settings, startLabel: e.target.value } })} className="h-9" />
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Botão de avanço</Label>
+              <Input value={form.settings?.nextLabel || ""} placeholder="OK" onChange={(e) => updateForm({ settings: { ...form.settings, nextLabel: e.target.value } })} className="h-9" />
+            </div>
+            <div>
+              <Label className="text-[11px] text-muted-foreground mb-1 block">Botão de envio</Label>
+              <Input value={form.settings?.submitLabel || ""} placeholder="Enviar" onChange={(e) => updateForm({ settings: { ...form.settings, submitLabel: e.target.value } })} className="h-9" />
+            </div>
+          </div>
+        </div>
 
         <Separator />
         <div>
