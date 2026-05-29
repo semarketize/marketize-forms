@@ -30,6 +30,27 @@ const FormPublic = ({ embed = false }: Props) => {
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
 
+  // Session id (sessionStorage) — usado para vincular view → progresso → submission
+  const sessionId = useMemo(() => {
+    if (typeof window === "undefined") return crypto.randomUUID();
+    const k = slug ? `mkz:sid:${slug}` : "mkz:sid";
+    try {
+      let v = sessionStorage.getItem(k);
+      if (!v) { v = crypto.randomUUID(); sessionStorage.setItem(k, v); }
+      return v;
+    } catch { return crypto.randomUUID(); }
+  }, [slug]);
+
+  // UTM params capturados da URL
+  const utmParams = useMemo(() => {
+    const keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+    const out: Record<string, string> = {};
+    keys.forEach((k) => { const v = searchParams.get(k); if (v) out[k] = v.slice(0, 120); });
+    return out;
+  }, [searchParams]);
+
+  const startedAtRef = useRef<string>(new Date().toISOString());
+
   const previewTheme = useMemo(() => {
     const raw = searchParams.get("t");
     if (!raw) return null;
