@@ -49,7 +49,7 @@ const LeadDetail = () => {
     if (!l) return;
     setLead(l); setNotes(l.notes || "");
     const [{ data: a }, { data: act }] = await Promise.all([
-      l.submission_id ? supabase.from("submission_answers").select("*, form_fields(label, type)").eq("submission_id", l.submission_id) : Promise.resolve({ data: [] }),
+      l.submission_id ? supabase.from("submission_answers").select("*, form_fields(label, type, options, position)").eq("submission_id", l.submission_id) : Promise.resolve({ data: [] }),
       supabase.from("lead_activities").select("*").eq("lead_id", id).order("created_at", { ascending: false }),
     ]);
     setAnswers(a || []); setActivities(act || []);
