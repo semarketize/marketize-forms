@@ -296,6 +296,9 @@ const FormPublic = ({ embed = false }: Props) => {
         _email: email || null,
         _phone: phone || null,
         _user_agent: navigator.userAgent.slice(0, 200),
+        _session_id: sessionId,
+        _utm: utmParams,
+        _started_at: startedAtRef.current,
       });
       if (subErr) throw subErr;
 
