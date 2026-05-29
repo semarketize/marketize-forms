@@ -158,18 +158,40 @@ const LeadDetail = () => {
             </Card>
 
             <Card className="p-6">
-              <h2 className="font-semibold text-base mb-4">Respostas do formulário</h2>
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="font-semibold text-base">Respostas do formulário</h2>
+                {answers.length > 0 && (
+                  <span className="text-xs text-muted-foreground">{answers.length} {answers.length === 1 ? "resposta" : "respostas"}</span>
+                )}
+              </div>
               {answers.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sem respostas registradas.</p>
-              ) : (
-                <div className="space-y-4">
-                  {answers.map((a: any) => (
-                    <div key={a.id}>
-                      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">{a.form_fields?.label || "Pergunta"}</p>
-                      <p className="text-sm">{formatAnswer(a.value)}</p>
-                    </div>
-                  ))}
+                <div className="text-center py-8">
+                  <MessageSquare className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" aria-hidden="true" />
+                  <p className="text-sm text-muted-foreground">Sem respostas registradas.</p>
                 </div>
+              ) : (
+                <ul className="divide-y divide-border/60">
+                  {[...answers]
+                    .sort((a, b) => (a.form_fields?.position ?? 0) - (b.form_fields?.position ?? 0))
+                    .map((a: any) => {
+                      const Icon = FIELD_ICONS[a.form_fields?.type as FieldType] || MessageSquare;
+                      return (
+                        <li key={a.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+                          <div className="flex-shrink-0 mt-0.5">
+                            <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </div>
+                          </div>
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            <p className="text-sm text-muted-foreground leading-snug">
+                              {a.form_fields?.label || "Pergunta"}
+                            </p>
+                            {renderAnswer(a)}
+                          </div>
+                        </li>
+                      );
+                    })}
+                </ul>
               )}
             </Card>
 
