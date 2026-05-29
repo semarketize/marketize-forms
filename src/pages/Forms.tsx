@@ -17,7 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, FileText, ExternalLink, Sparkles, Trash2 } from "lucide-react";
+import { Plus, FileText, ExternalLink, Sparkles, Trash2, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 
 const Forms = () => {
