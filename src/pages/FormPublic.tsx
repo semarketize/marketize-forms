@@ -99,15 +99,13 @@ const FormPublic = ({ embed = false }: Props) => {
     link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f}`).join("&")}&display=swap`;
   }, [theme.font.heading, theme.font.body]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
-  if (!form) return (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="text-center"><AlertCircle className="h-10 w-10 text-muted-foreground mx-auto mb-4" />
-        <h1 className="font-display text-2xl mb-2">Formulário não encontrado</h1>
-        <p className="text-muted-foreground">Verifique o link ou peça um novo ao remetente.</p>
-      </div>
-    </div>
-  );
+  // Keep restored/localStorage progress from pointing to a field that no longer exists.
+  useEffect(() => {
+    if (fields.length === 0) return;
+    if (idx < 0 || idx >= fields.length) {
+      setIdx(Math.max(0, Math.min(idx, fields.length - 1)));
+    }
+  }, [fields.length, idx]);
 
   // ----- Closed-form checks (expiration / response limit) -----
   const closedReason: "expired" | "limit" | null = useMemo(() => {
@@ -122,6 +120,16 @@ const FormPublic = ({ embed = false }: Props) => {
     return null;
   }, [form, isPreview]);
 
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (!form) return (
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="text-center"><AlertCircle className="h-10 w-10 text-muted-foreground mx-auto mb-4" />
+        <h1 className="font-display text-2xl mb-2">Formulário não encontrado</h1>
+        <p className="text-muted-foreground">Verifique o link ou peça um novo ao remetente.</p>
+      </div>
+    </div>
+  );
+
   if (closedReason) return <ClosedForm reason={closedReason} form={form} />;
   if (done) return <ThankYou form={form} score={computeScore(fields, answers)} />;
   if (fields.length === 0) return (
@@ -130,9 +138,18 @@ const FormPublic = ({ embed = false }: Props) => {
     </div>
   );
 
-  const current = fields[idx];
-  const isLast = idx >= fields.length - 1;
-  const progress = ((idx + 1) / fields.length) * 100;
+  const safeIdx = Math.max(0, Math.min(idx, fields.length - 1));
+  const current = fields[safeIdx];
+  if (!current) return (
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="text-center max-w-md">
+        <AlertCircle className="h-10 w-10 text-muted-foreground mx-auto mb-4" />
+        <p className="text-muted-foreground">Não foi possível carregar esta etapa do formulário.</p>
+      </div>
+    </div>
+  );
+  const isLast = safeIdx >= fields.length - 1;
+  const progress = ((safeIdx + 1) / fields.length) * 100;
 
   const setAnswer = (val: any) => {
     setAnswers((a) => ({ ...a, [current.id]: val }));
@@ -206,7 +223,7 @@ const FormPublic = ({ embed = false }: Props) => {
     // Use override for branching logic so stale state doesn't break "jump_to" rules
     const effectiveAnswers =
       overrideValue !== undefined ? { ...answers, [current.id]: overrideValue } : answers;
-    const n = nextFieldIndex(fields, idx, effectiveAnswers);
+    const n = nextFieldIndex(fields, safeIdx, effectiveAnswers);
     if (n >= fields.length) await submit();
     else setIdx(n);
   };
@@ -273,7 +290,7 @@ const FormPublic = ({ embed = false }: Props) => {
     }
   };
 
-  const back = () => { if (idx > 0) setIdx(idx - 1); setError(null); };
+  const back = () => { if (safeIdx > 0) setIdx(safeIdx - 1); setError(null); };
 
   // Build background style
   const bg = theme.background;
@@ -379,7 +396,7 @@ const FormPublic = ({ embed = false }: Props) => {
             )}
             <div>
               {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
-              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
+              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={safeIdx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               {(() => {
                 const align = (current as any).validation?.align
@@ -417,7 +434,7 @@ const FormPublic = ({ embed = false }: Props) => {
           <p className="text-xs opacity-60">Feito com <span className="font-medium">Marketize Forms</span></p>
         </footer>
       )}
-      {idx > 0 && !isPreview && (
+      {safeIdx > 0 && !isPreview && (
         <div className="fixed bottom-6 right-6 flex flex-col gap-1 z-20">
           <Button variant="secondary" size="icon" onClick={back} className="h-9 w-9 rounded-full" aria-label="Voltar para a pergunta anterior"><ArrowDown className="h-4 w-4 rotate-180" aria-hidden="true" /></Button>
         </div>
