@@ -396,7 +396,7 @@ const FormPublic = ({ embed = false }: Props) => {
             )}
             <div>
               {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
-              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={idx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
+              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={safeIdx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               {(() => {
                 const align = (current as any).validation?.align
@@ -434,7 +434,7 @@ const FormPublic = ({ embed = false }: Props) => {
           <p className="text-xs opacity-60">Feito com <span className="font-medium">Marketize Forms</span></p>
         </footer>
       )}
-      {idx > 0 && !isPreview && (
+      {safeIdx > 0 && !isPreview && (
         <div className="fixed bottom-6 right-6 flex flex-col gap-1 z-20">
           <Button variant="secondary" size="icon" onClick={back} className="h-9 w-9 rounded-full" aria-label="Voltar para a pergunta anterior"><ArrowDown className="h-4 w-4 rotate-180" aria-hidden="true" /></Button>
         </div>
