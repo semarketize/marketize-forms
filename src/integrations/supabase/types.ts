@@ -113,6 +113,7 @@ export type Database = {
           id: string
           metadata: Json
           score: number
+          started_at: string | null
         }
         Insert: {
           completed_at?: string
@@ -120,6 +121,7 @@ export type Database = {
           id?: string
           metadata?: Json
           score?: number
+          started_at?: string | null
         }
         Update: {
           completed_at?: string
@@ -127,6 +129,7 @@ export type Database = {
           id?: string
           metadata?: Json
           score?: number
+          started_at?: string | null
         }
         Relationships: [
           {
@@ -137,6 +140,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      form_views: {
+        Row: {
+          completed: boolean
+          completed_at: string | null
+          form_id: string
+          id: string
+          last_field_idx: number
+          referrer: string | null
+          session_id: string
+          started_at: string
+          submission_id: string | null
+          updated_at: string
+          user_agent: string | null
+          utm: Json
+        }
+        Insert: {
+          completed?: boolean
+          completed_at?: string | null
+          form_id: string
+          id?: string
+          last_field_idx?: number
+          referrer?: string | null
+          session_id: string
+          started_at?: string
+          submission_id?: string | null
+          updated_at?: string
+          user_agent?: string | null
+          utm?: Json
+        }
+        Update: {
+          completed?: boolean
+          completed_at?: string | null
+          form_id?: string
+          id?: string
+          last_field_idx?: number
+          referrer?: string | null
+          session_id?: string
+          started_at?: string
+          submission_id?: string | null
+          updated_at?: string
+          user_agent?: string | null
+          utm?: Json
+        }
+        Relationships: []
       }
       forms: {
         Row: {
@@ -504,17 +552,48 @@ export type Database = {
       }
       is_safe_external_url: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
-      submit_public_form: {
+      submit_public_form:
+        | {
+            Args: {
+              _answers: Json
+              _client_ip?: string
+              _email?: string
+              _form_id: string
+              _name?: string
+              _phone?: string
+              _user_agent?: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _answers: Json
+              _client_ip?: string
+              _email?: string
+              _form_id: string
+              _name?: string
+              _phone?: string
+              _session_id?: string
+              _started_at?: string
+              _user_agent?: string
+              _utm?: Json
+            }
+            Returns: string
+          }
+      track_form_progress: {
+        Args: { _field_idx: number; _session_id: string; _slug: string }
+        Returns: undefined
+      }
+      track_form_view: {
         Args: {
-          _answers: Json
           _client_ip?: string
-          _email?: string
-          _form_id: string
-          _name?: string
-          _phone?: string
+          _referrer?: string
+          _session_id: string
+          _slug: string
           _user_agent?: string
+          _utm?: Json
         }
-        Returns: string
+        Returns: undefined
       }
     }
     Enums: {
