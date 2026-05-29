@@ -10,10 +10,26 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Mail, Phone, Calendar, Plus, X } from "lucide-react";
-import { STAGES, scoreColor, scoreLabel } from "@/lib/forms";
+import {
+  ArrowLeft, Mail, Phone, Calendar, Plus, X,
+  Type, AlignLeft, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft,
+  Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign,
+  Users, Map as MapIcon, Compass, TrendingUp, Briefcase, Building,
+  Upload, MessageSquare,
+} from "lucide-react";
+import { STAGES, scoreColor, scoreLabel, type FieldType, type FieldOption } from "@/lib/forms";
+import { PRESET_OPTIONS_BY_TYPE } from "@/lib/presetOptions";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+
+const FIELD_ICONS: Partial<Record<FieldType, any>> = {
+  short_text: Type, long_text: AlignLeft, email: Mail, phone: Phone, number: Hash,
+  multiple_choice: CircleDot, checkboxes: CheckSquare, dropdown: ChevronDown, yes_no: ToggleLeft,
+  date: Calendar, file_upload: Upload, rating: Star, nps: Gauge, scale: BarChart3,
+  currency: DollarSign, cpf: IdCard, cnpj: Building2, cep: MapPin, birth_date: Cake,
+  age_range: Users, state_br: MapIcon, region_br: Compass, revenue_range: TrendingUp,
+  seniority: Briefcase, company_size: Building,
+};
 
 const LeadDetail = () => {
   const { id } = useParams();
@@ -33,7 +49,7 @@ const LeadDetail = () => {
     if (!l) return;
     setLead(l); setNotes(l.notes || "");
     const [{ data: a }, { data: act }] = await Promise.all([
-      l.submission_id ? supabase.from("submission_answers").select("*, form_fields(label, type)").eq("submission_id", l.submission_id) : Promise.resolve({ data: [] }),
+      l.submission_id ? supabase.from("submission_answers").select("*, form_fields(label, type, options, position)").eq("submission_id", l.submission_id) : Promise.resolve({ data: [] }),
       supabase.from("lead_activities").select("*").eq("lead_id", id).order("created_at", { ascending: false }),
     ]);
     setAnswers(a || []); setActivities(act || []);
@@ -67,11 +83,47 @@ const LeadDetail = () => {
     toast.success("Notas salvas");
   };
 
-  const formatAnswer = (val: any) => {
-    if (val == null) return "—";
-    if (Array.isArray(val)) return val.join(", ");
-    if (typeof val === "object") return val.name || JSON.stringify(val);
-    return String(val);
+  // Build a value→label map from the field's own options + preset options for the type.
+  const resolveLabels = (field: any, val: any): string[] => {
+    if (val == null || val === "") return [];
+    const arr = Array.isArray(val) ? val : [val];
+    const fieldOpts: FieldOption[] = Array.isArray(field?.options) ? field.options : [];
+    const presetOpts: FieldOption[] = PRESET_OPTIONS_BY_TYPE[field?.type]?.() || [];
+    const map = new Map<string, string>();
+    [...presetOpts, ...fieldOpts].forEach((o) => map.set(String(o.value), o.label));
+    return arr.map((v) => {
+      if (v == null) return "—";
+      if (typeof v === "object") return v.name || JSON.stringify(v);
+      return map.get(String(v)) || String(v);
+    });
+  };
+
+  const isChoiceType = (t?: FieldType) =>
+    !!t && ["multiple_choice", "checkboxes", "dropdown", "yes_no",
+            "age_range", "state_br", "region_br", "revenue_range",
+            "seniority", "company_size", "rating", "nps", "scale"].includes(t);
+
+  const renderAnswer = (a: any) => {
+    const field = a.form_fields || {};
+    const labels = resolveLabels(field, a.value);
+    if (labels.length === 0) {
+      return <span className="text-sm text-muted-foreground italic">Sem resposta</span>;
+    }
+    if (isChoiceType(field.type)) {
+      return (
+        <div className="flex flex-wrap gap-1.5">
+          {labels.map((l, i) => (
+            <Badge key={i} variant="secondary" className="rounded-md font-medium">
+              {l}
+            </Badge>
+          ))}
+        </div>
+      );
+    }
+    if (field.type === "long_text") {
+      return <p className="text-sm whitespace-pre-wrap leading-relaxed">{labels.join(", ")}</p>;
+    }
+    return <p className="text-sm font-medium text-foreground break-words">{labels.join(", ")}</p>;
   };
 
   if (!lead) return <AppLayout><div className="container py-12">Carregando...</div></AppLayout>;
@@ -106,18 +158,40 @@ const LeadDetail = () => {
             </Card>
 
             <Card className="p-6">
-              <h2 className="font-semibold text-base mb-4">Respostas do formulário</h2>
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="font-semibold text-base">Respostas do formulário</h2>
+                {answers.length > 0 && (
+                  <span className="text-xs text-muted-foreground">{answers.length} {answers.length === 1 ? "resposta" : "respostas"}</span>
+                )}
+              </div>
               {answers.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sem respostas registradas.</p>
-              ) : (
-                <div className="space-y-4">
-                  {answers.map((a: any) => (
-                    <div key={a.id}>
-                      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">{a.form_fields?.label || "Pergunta"}</p>
-                      <p className="text-sm">{formatAnswer(a.value)}</p>
-                    </div>
-                  ))}
+                <div className="text-center py-8">
+                  <MessageSquare className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" aria-hidden="true" />
+                  <p className="text-sm text-muted-foreground">Sem respostas registradas.</p>
                 </div>
+              ) : (
+                <ul className="divide-y divide-border/60">
+                  {[...answers]
+                    .sort((a, b) => (a.form_fields?.position ?? 0) - (b.form_fields?.position ?? 0))
+                    .map((a: any) => {
+                      const Icon = FIELD_ICONS[a.form_fields?.type as FieldType] || MessageSquare;
+                      return (
+                        <li key={a.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+                          <div className="flex-shrink-0 mt-0.5">
+                            <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                            </div>
+                          </div>
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            <p className="text-sm text-muted-foreground leading-snug">
+                              {a.form_fields?.label || "Pergunta"}
+                            </p>
+                            {renderAnswer(a)}
+                          </div>
+                        </li>
+                      );
+                    })}
+                </ul>
               )}
             </Card>
 
