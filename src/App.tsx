@@ -13,6 +13,7 @@ import Dashboard from "./pages/Dashboard";
 import Forms from "./pages/Forms";
 import FormAICreate from "./pages/FormAICreate";
 import FormEditor from "./pages/FormEditor";
+import FormAnalytics from "./pages/FormAnalytics";
 import FormPublic from "./pages/FormPublic";
 import Leads from "./pages/Leads";
 import LeadDetail from "./pages/LeadDetail";
