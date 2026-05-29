@@ -83,11 +83,47 @@ const LeadDetail = () => {
     toast.success("Notas salvas");
   };
 
-  const formatAnswer = (val: any) => {
-    if (val == null) return "—";
-    if (Array.isArray(val)) return val.join(", ");
-    if (typeof val === "object") return val.name || JSON.stringify(val);
-    return String(val);
+  // Build a value→label map from the field's own options + preset options for the type.
+  const resolveLabels = (field: any, val: any): string[] => {
+    if (val == null || val === "") return [];
+    const arr = Array.isArray(val) ? val : [val];
+    const fieldOpts: FieldOption[] = Array.isArray(field?.options) ? field.options : [];
+    const presetOpts: FieldOption[] = PRESET_OPTIONS_BY_TYPE[field?.type]?.() || [];
+    const map = new Map<string, string>();
+    [...presetOpts, ...fieldOpts].forEach((o) => map.set(String(o.value), o.label));
+    return arr.map((v) => {
+      if (v == null) return "—";
+      if (typeof v === "object") return v.name || JSON.stringify(v);
+      return map.get(String(v)) || String(v);
+    });
+  };
+
+  const isChoiceType = (t?: FieldType) =>
+    !!t && ["multiple_choice", "checkboxes", "dropdown", "yes_no",
+            "age_range", "state_br", "region_br", "revenue_range",
+            "seniority", "company_size", "rating", "nps", "scale"].includes(t);
+
+  const renderAnswer = (a: any) => {
+    const field = a.form_fields || {};
+    const labels = resolveLabels(field, a.value);
+    if (labels.length === 0) {
+      return <span className="text-sm text-muted-foreground italic">Sem resposta</span>;
+    }
+    if (isChoiceType(field.type)) {
+      return (
+        <div className="flex flex-wrap gap-1.5">
+          {labels.map((l, i) => (
+            <Badge key={i} variant="secondary" className="rounded-md font-medium">
+              {l}
+            </Badge>
+          ))}
+        </div>
+      );
+    }
+    if (field.type === "long_text") {
+      return <p className="text-sm whitespace-pre-wrap leading-relaxed">{labels.join(", ")}</p>;
+    }
+    return <p className="text-sm font-medium text-foreground break-words">{labels.join(", ")}</p>;
   };
 
   if (!lead) return <AppLayout><div className="container py-12">Carregando...</div></AppLayout>;
