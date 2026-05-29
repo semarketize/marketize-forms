@@ -30,6 +30,27 @@ const FormPublic = ({ embed = false }: Props) => {
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
 
+  // Session id (sessionStorage) — usado para vincular view → progresso → submission
+  const sessionId = useMemo(() => {
+    if (typeof window === "undefined") return crypto.randomUUID();
+    const k = slug ? `mkz:sid:${slug}` : "mkz:sid";
+    try {
+      let v = sessionStorage.getItem(k);
+      if (!v) { v = crypto.randomUUID(); sessionStorage.setItem(k, v); }
+      return v;
+    } catch { return crypto.randomUUID(); }
+  }, [slug]);
+
+  // UTM params capturados da URL
+  const utmParams = useMemo(() => {
+    const keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+    const out: Record<string, string> = {};
+    keys.forEach((k) => { const v = searchParams.get(k); if (v) out[k] = v.slice(0, 120); });
+    return out;
+  }, [searchParams]);
+
+  const startedAtRef = useRef<string>(new Date().toISOString());
+
   const previewTheme = useMemo(() => {
     const raw = searchParams.get("t");
     if (!raw) return null;
@@ -76,6 +97,26 @@ const FormPublic = ({ embed = false }: Props) => {
       setLoading(false);
     })();
   }, [slug]);
+
+  // 📊 Analytics: registra a visualização inicial (apenas no público real, não no preview)
+  useEffect(() => {
+    if (!slug || !form || isPreview) return;
+    supabase.rpc("track_form_view", {
+      _slug: slug,
+      _session_id: sessionId,
+      _utm: utmParams,
+      _referrer: typeof document !== "undefined" ? document.referrer.slice(0, 500) : null,
+      _user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 300) : null,
+    }).then(() => {}, () => {});
+  }, [slug, form, isPreview, sessionId, utmParams]);
+
+  // 📊 Analytics: registra o progresso (último campo visto) — debounced via efeito simples
+  useEffect(() => {
+    if (!slug || !form || isPreview || fields.length === 0) return;
+    supabase.rpc("track_form_progress", {
+      _slug: slug, _session_id: sessionId, _field_idx: idx,
+    }).then(() => {}, () => {});
+  }, [slug, form, isPreview, idx, fields.length, sessionId]);
 
   const theme: Theme = useMemo(
     () => previewTheme || normalizeTheme(form?.theme),
@@ -255,6 +296,9 @@ const FormPublic = ({ embed = false }: Props) => {
         _email: email || null,
         _phone: phone || null,
         _user_agent: navigator.userAgent.slice(0, 200),
+        _session_id: sessionId,
+        _utm: utmParams,
+        _started_at: startedAtRef.current,
       });
       if (subErr) throw subErr;
 

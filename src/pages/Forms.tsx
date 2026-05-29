@@ -17,7 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, FileText, ExternalLink, Sparkles, Trash2 } from "lucide-react";
+import { Plus, FileText, ExternalLink, Sparkles, Trash2, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 
 const Forms = () => {
@@ -143,6 +143,11 @@ const Forms = () => {
                 <div className="flex gap-2">
                   <Button asChild size="sm" variant="outline" className="flex-1">
                     <Link to={`/forms/${f.id}/edit`}>Editar</Link>
+                  </Button>
+                  <Button asChild size="sm" variant="ghost" title="Analytics">
+                    <Link to={`/forms/${f.id}/analytics`} aria-label={`Analytics de ${f.title}`}>
+                      <BarChart3 className="h-4 w-4" />
+                    </Link>
                   </Button>
                   {f.status === "published" && (
                     <Button asChild size="sm" variant="ghost">
