@@ -10,10 +10,26 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Mail, Phone, Calendar, Plus, X } from "lucide-react";
-import { STAGES, scoreColor, scoreLabel } from "@/lib/forms";
+import {
+  ArrowLeft, Mail, Phone, Calendar, Plus, X,
+  Type, AlignLeft, Hash, CircleDot, CheckSquare, ChevronDown, ToggleLeft,
+  Star, Gauge, BarChart3, IdCard, Building2, MapPin, Cake, DollarSign,
+  Users, Map as MapIcon, Compass, TrendingUp, Briefcase, Building,
+  Upload, MessageSquare,
+} from "lucide-react";
+import { STAGES, scoreColor, scoreLabel, type FieldType, type FieldOption } from "@/lib/forms";
+import { PRESET_OPTIONS_BY_TYPE } from "@/lib/presetOptions";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+
+const FIELD_ICONS: Partial<Record<FieldType, any>> = {
+  short_text: Type, long_text: AlignLeft, email: Mail, phone: Phone, number: Hash,
+  multiple_choice: CircleDot, checkboxes: CheckSquare, dropdown: ChevronDown, yes_no: ToggleLeft,
+  date: Calendar, file_upload: Upload, rating: Star, nps: Gauge, scale: BarChart3,
+  currency: DollarSign, cpf: IdCard, cnpj: Building2, cep: MapPin, birth_date: Cake,
+  age_range: Users, state_br: MapIcon, region_br: Compass, revenue_range: TrendingUp,
+  seniority: Briefcase, company_size: Building,
+};
 
 const LeadDetail = () => {
   const { id } = useParams();
