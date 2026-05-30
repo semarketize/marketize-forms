@@ -424,22 +424,22 @@ const FormPublic = ({ embed = false }: Props) => {
         </div>
       )}
 
-      <div className={cn("flex-1 flex items-center justify-center px-6 py-12 relative z-10", theme.logo && "pt-20")}>
+      <div className={cn("flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-12 relative z-10", theme.logo && "pt-16 sm:pt-20")}>
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
             {...getAnimationProps(form.settings?.animation || "slide")}
             className={cn(
               "w-full",
-              sideImage ? "max-w-5xl grid md:grid-cols-2 gap-10 items-center" : "max-w-2xl",
+              sideImage ? "max-w-5xl grid md:grid-cols-2 gap-6 md:gap-10 items-center" : "max-w-2xl",
               fieldImage?.layout === "left" && "md:[&>*:first-child]:order-last",
             )}
           >
             {sideImage && fieldImage.layout === "left" && (
-              <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
+              <img src={fieldImage.url} alt="" className="rounded-2xl w-full max-h-56 md:max-h-none md:h-80 object-cover" />
             )}
-            <div>
-              {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
+            <div className="min-w-0">
+              {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full max-h-48 sm:max-h-56 object-cover mb-4 sm:mb-6" />}
               <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={safeIdx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               {(() => {
