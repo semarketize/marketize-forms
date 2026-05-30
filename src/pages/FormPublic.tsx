@@ -568,7 +568,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
         <div>{Header}
           <Input ref={inputRef as any} type={field.type === "number" ? "number" : field.type === "email" ? "email" : "text"}
             placeholder={field.placeholder || "Digite sua resposta"} value={value || ""} onChange={(e) => onChange(e.target.value)} onKeyDown={onKey}
-            className="text-2xl h-14 border-0 border-b-2 border-border rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary" />
+            className="text-lg sm:text-2xl h-12 sm:h-14 border-0 border-b-2 border-border rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary" />
         </div>
       );
     case "phone":
