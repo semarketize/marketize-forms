@@ -539,7 +539,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     const sizeClass = v.layout === "small" ? "max-w-sm" : v.layout === "medium" ? "max-w-lg" : "max-w-full";
     return (
       <div className={alignClass}>
-        {field.label && <h2 className="text-3xl mb-4 font-semibold" style={headingStyle}>{field.label}</h2>}
+        {field.label && <h2 className="text-2xl sm:text-3xl mb-4 font-semibold break-words" style={headingStyle}>{field.label}</h2>}
         {v.url ? (
           <img src={v.url} alt={v.alt || ""} className={cn("rounded-2xl w-full h-auto object-cover mx-auto", sizeClass)} loading="lazy" />
         ) : <div className="rounded-2xl border-2 border-dashed border-current/20 p-12 text-sm opacity-60">Imagem não definida</div>}
