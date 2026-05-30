@@ -836,7 +836,7 @@ const TransitionBlock = ({ field, headingStyle, primary, onSubmit, alignClass }:
       <div className="inline-flex h-14 w-14 rounded-full items-center justify-center mb-6" style={{ background: `hsl(${primary} / 0.15)` }}>
         <Loader2 className="h-6 w-6 animate-spin" style={{ color: `hsl(${primary})` }} />
       </div>
-      <h2 className="text-4xl md:text-5xl mb-3 leading-tight font-semibold" style={headingStyle}>{field.label}</h2>
+      <h2 className="text-2xl sm:text-3xl md:text-5xl mb-3 leading-tight font-semibold break-words" style={headingStyle}>{field.label}</h2>
       {field.description && <p className="text-lg opacity-70">{field.description}</p>}
     </div>
   );
