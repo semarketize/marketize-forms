@@ -652,7 +652,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
           <div className="grid grid-cols-2 gap-3">
             {[{ v: "yes", l: "Sim" }, { v: "no", l: "Não" }].map((o) => (
               <button key={o.v} onClick={() => { onChange(o.v); setTimeout(() => onSubmit(o.v), 200); }}
-                className={cn("p-6 rounded-xl border-2 text-lg font-medium transition-all",
+                className={cn("p-4 sm:p-6 rounded-xl border-2 text-base sm:text-lg font-medium transition-all",
                   value === o.v ? "border-primary bg-primary-soft" : "border-border hover:border-primary/50")}>{o.l}</button>
             ))}
           </div>
