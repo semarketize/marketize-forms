@@ -707,7 +707,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
       return (
         <div>{Header}
           <Input type="date" value={value || ""} onChange={(e) => onChange(e.target.value)} onKeyDown={onKey}
-            className="text-xl h-14 max-w-xs" />
+            className="text-base sm:text-xl h-12 sm:h-14 max-w-xs" />
         </div>
       );
     case "file_upload":
