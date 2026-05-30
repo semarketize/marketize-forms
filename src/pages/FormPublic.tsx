@@ -467,7 +467,7 @@ const FormPublic = ({ embed = false }: Props) => {
 
 
             {sideImage && fieldImage.layout === "right" && (
-              <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
+              <img src={fieldImage.url} alt="" className="rounded-2xl w-full max-h-56 md:max-h-none md:h-80 object-cover" />
             )}
           </motion.div>
         </AnimatePresence>
