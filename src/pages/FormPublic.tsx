@@ -775,7 +775,7 @@ const ThankYou = ({ form, score }: { form: any; score?: number }) => {
         <div className="h-16 w-16 rounded-full mx-auto mb-6 flex items-center justify-center" style={{ background: `hsl(${theme.primary})` }}>
           <Check className="h-8 w-8 text-white" />
         </div>
-        <h1 className="text-5xl mb-3 font-semibold" style={{ fontFamily: `"${theme.font.heading}", system-ui, sans-serif` }}>
+        <h1 className="text-3xl sm:text-4xl md:text-5xl mb-3 font-semibold break-words" style={{ fontFamily: `"${theme.font.heading}", system-ui, sans-serif` }}>
           {form.settings?.thankYouMessage || "Obrigado!"}
         </h1>
         <p className="opacity-70">Sua resposta foi registrada com sucesso.</p>
