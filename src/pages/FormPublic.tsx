@@ -662,10 +662,10 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
       const max = field.validation?.max || 5;
       return (
         <div>{Header}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {Array.from({ length: max }).map((_, i) => (
               <button key={i} onClick={() => onChange(i + 1)} className="p-1 transition-transform hover:scale-110" aria-label={`${i + 1} de ${max} estrelas`}>
-                <Star className={cn("h-12 w-12 transition-colors", (value || 0) > i ? "fill-primary text-primary" : "text-muted-foreground/30")} aria-hidden="true" />
+                <Star className={cn("h-8 w-8 sm:h-12 sm:w-12 transition-colors", (value || 0) > i ? "fill-primary text-primary" : "text-muted-foreground/30")} aria-hidden="true" />
               </button>
             ))}
           </div>
