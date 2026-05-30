@@ -695,7 +695,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
               const v = min + i;
               return (
                 <button key={v} onClick={() => { onChange(v); setTimeout(() => onSubmit(v), 200); }}
-                  className={cn("h-12 w-12 rounded-lg border-2 font-medium",
+                  className={cn("h-10 w-10 sm:h-12 sm:w-12 rounded-lg border-2 text-sm sm:text-base font-medium",
                     value === v ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{v}</button>
               );
             })}
