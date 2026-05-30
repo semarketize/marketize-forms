@@ -597,7 +597,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
       return (
         <div>{Header}
           <Textarea ref={inputRef as any} placeholder={field.placeholder || "Digite sua resposta"} value={value || ""} onChange={(e) => onChange(e.target.value)} onKeyDown={onKey}
-            className="text-lg min-h-[120px] border-2 border-border rounded-xl focus-visible:ring-0 focus-visible:border-primary" />
+            className="text-base sm:text-lg min-h-[120px] border-2 border-border rounded-xl focus-visible:ring-0 focus-visible:border-primary" />
         </div>
       );
     case "multiple_choice":
