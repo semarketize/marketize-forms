@@ -509,8 +509,8 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   if (field.type === "welcome") {
     return (
       <div className={alignClass}>
-        <h1 className="text-5xl md:text-6xl mb-4 leading-tight font-semibold" style={headingStyle}>{field.label}</h1>
-        {field.description && <p className="text-lg opacity-70">{field.description}</p>}
+        <h1 className="text-3xl sm:text-4xl md:text-6xl mb-3 sm:mb-4 leading-[1.15] font-semibold break-words hyphens-auto" style={headingStyle}>{field.label}</h1>
+        {field.description && <p className="text-base sm:text-lg opacity-70">{field.description}</p>}
       </div>
     );
   }
