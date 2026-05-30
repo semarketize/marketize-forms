@@ -870,7 +870,7 @@ const VideoBlock = ({ field, headingStyle, alignClass }: any) => {
   const autoplay = !!v.autoplay;
   return (
     <div className={alignClass}>
-      {field.label && <h2 className="text-3xl md:text-4xl mb-4 leading-tight font-semibold" style={headingStyle}>{field.label}</h2>}
+      {field.label && <h2 className="text-2xl sm:text-3xl md:text-4xl mb-4 leading-tight font-semibold break-words" style={headingStyle}>{field.label}</h2>}
       {field.description && <p className="opacity-70 mb-4">{field.description}</p>}
       <div className="aspect-video rounded-2xl overflow-hidden bg-black/80 max-w-3xl mx-auto">
         {parsed.kind === "youtube" || parsed.kind === "vimeo" ? (
