@@ -424,22 +424,22 @@ const FormPublic = ({ embed = false }: Props) => {
         </div>
       )}
 
-      <div className={cn("flex-1 flex items-center justify-center px-6 py-12 relative z-10", theme.logo && "pt-20")}>
+      <div className={cn("flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-12 relative z-10", theme.logo && "pt-16 sm:pt-20")}>
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
             {...getAnimationProps(form.settings?.animation || "slide")}
             className={cn(
               "w-full",
-              sideImage ? "max-w-5xl grid md:grid-cols-2 gap-10 items-center" : "max-w-2xl",
+              sideImage ? "max-w-5xl grid md:grid-cols-2 gap-6 md:gap-10 items-center" : "max-w-2xl",
               fieldImage?.layout === "left" && "md:[&>*:first-child]:order-last",
             )}
           >
             {sideImage && fieldImage.layout === "left" && (
-              <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
+              <img src={fieldImage.url} alt="" className="rounded-2xl w-full max-h-56 md:max-h-none md:h-80 object-cover" />
             )}
-            <div>
-              {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-56 object-cover mb-6" />}
+            <div className="min-w-0">
+              {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full max-h-48 sm:max-h-56 object-cover mb-4 sm:mb-6" />}
               <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={safeIdx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               {(() => {
@@ -467,7 +467,7 @@ const FormPublic = ({ embed = false }: Props) => {
 
 
             {sideImage && fieldImage.layout === "right" && (
-              <img src={fieldImage.url} alt="" className="rounded-2xl w-full h-80 object-cover" />
+              <img src={fieldImage.url} alt="" className="rounded-2xl w-full max-h-56 md:max-h-none md:h-80 object-cover" />
             )}
           </motion.div>
         </AnimatePresence>
@@ -509,25 +509,25 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   if (field.type === "welcome") {
     return (
       <div className={alignClass}>
-        <h1 className="text-5xl md:text-6xl mb-4 leading-tight font-semibold" style={headingStyle}>{field.label}</h1>
-        {field.description && <p className="text-lg opacity-70">{field.description}</p>}
+        <h1 className="text-3xl sm:text-4xl md:text-6xl mb-3 sm:mb-4 leading-[1.15] font-semibold break-words hyphens-auto" style={headingStyle}>{field.label}</h1>
+        {field.description && <p className="text-base sm:text-lg opacity-70">{field.description}</p>}
       </div>
     );
   }
   if (field.type === "section") {
     return (
-      <div className={cn("border-y border-current/10 py-12", alignClass)}>
+      <div className={cn("border-y border-current/10 py-8 sm:py-12", alignClass)}>
         <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Seção</p>
-        <h2 className="text-4xl font-semibold" style={headingStyle}>{field.label}</h2>
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold break-words" style={headingStyle}>{field.label}</h2>
       </div>
     );
   }
   if (field.type === "thank_you") {
     return (
       <div className={alignClass}>
-        <Check className={cn("h-12 w-12 mb-4", align === "center" && "mx-auto", align === "right" && "ml-auto")} style={{ color: `hsl(${primary})` }} />
-        <h1 className="text-5xl mb-3 font-semibold" style={headingStyle}>{field.label}</h1>
-        {field.description && <p className="text-lg opacity-70">{field.description}</p>}
+        <Check className={cn("h-10 w-10 sm:h-12 sm:w-12 mb-4", align === "center" && "mx-auto", align === "right" && "ml-auto")} style={{ color: `hsl(${primary})` }} />
+        <h1 className="text-3xl sm:text-4xl md:text-5xl mb-3 font-semibold break-words" style={headingStyle}>{field.label}</h1>
+        {field.description && <p className="text-base sm:text-lg opacity-70">{field.description}</p>}
       </div>
     );
   }
@@ -539,7 +539,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     const sizeClass = v.layout === "small" ? "max-w-sm" : v.layout === "medium" ? "max-w-lg" : "max-w-full";
     return (
       <div className={alignClass}>
-        {field.label && <h2 className="text-3xl mb-4 font-semibold" style={headingStyle}>{field.label}</h2>}
+        {field.label && <h2 className="text-2xl sm:text-3xl mb-4 font-semibold break-words" style={headingStyle}>{field.label}</h2>}
         {v.url ? (
           <img src={v.url} alt={v.alt || ""} className={cn("rounded-2xl w-full h-auto object-cover mx-auto", sizeClass)} loading="lazy" />
         ) : <div className="rounded-2xl border-2 border-dashed border-current/20 p-12 text-sm opacity-60">Imagem não definida</div>}
@@ -552,10 +552,10 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   }
 
   const Header = (
-    <div className={cn("mb-6", alignClass)}>
-      <p className="text-sm opacity-60 mb-2">Pergunta {index + 1}{total ? ` de ${total}` : ""} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
-      <h2 className="text-3xl md:text-4xl leading-tight mb-2 font-semibold" style={headingStyle}>{field.label}</h2>
-      {field.description && <p className="opacity-70">{field.description}</p>}
+    <div className={cn("mb-5 sm:mb-6", alignClass)}>
+      <p className="text-xs sm:text-sm opacity-60 mb-2">Pergunta {index + 1}{total ? ` de ${total}` : ""} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
+      <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl leading-tight mb-2 font-semibold break-words hyphens-auto" style={headingStyle}>{field.label}</h2>
+      {field.description && <p className="text-sm sm:text-base opacity-70">{field.description}</p>}
     </div>
   );
 
@@ -568,7 +568,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
         <div>{Header}
           <Input ref={inputRef as any} type={field.type === "number" ? "number" : field.type === "email" ? "email" : "text"}
             placeholder={field.placeholder || "Digite sua resposta"} value={value || ""} onChange={(e) => onChange(e.target.value)} onKeyDown={onKey}
-            className="text-2xl h-14 border-0 border-b-2 border-border rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary" />
+            className="text-lg sm:text-2xl h-12 sm:h-14 border-0 border-b-2 border-border rounded-none px-0 focus-visible:ring-0 focus-visible:border-primary" />
         </div>
       );
     case "phone":
@@ -597,7 +597,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
       return (
         <div>{Header}
           <Textarea ref={inputRef as any} placeholder={field.placeholder || "Digite sua resposta"} value={value || ""} onChange={(e) => onChange(e.target.value)} onKeyDown={onKey}
-            className="text-lg min-h-[120px] border-2 border-border rounded-xl focus-visible:ring-0 focus-visible:border-primary" />
+            className="text-base sm:text-lg min-h-[120px] border-2 border-border rounded-xl focus-visible:ring-0 focus-visible:border-primary" />
         </div>
       );
     case "multiple_choice":
@@ -652,7 +652,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
           <div className="grid grid-cols-2 gap-3">
             {[{ v: "yes", l: "Sim" }, { v: "no", l: "Não" }].map((o) => (
               <button key={o.v} onClick={() => { onChange(o.v); setTimeout(() => onSubmit(o.v), 200); }}
-                className={cn("p-6 rounded-xl border-2 text-lg font-medium transition-all",
+                className={cn("p-4 sm:p-6 rounded-xl border-2 text-base sm:text-lg font-medium transition-all",
                   value === o.v ? "border-primary bg-primary-soft" : "border-border hover:border-primary/50")}>{o.l}</button>
             ))}
           </div>
@@ -662,10 +662,10 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
       const max = field.validation?.max || 5;
       return (
         <div>{Header}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {Array.from({ length: max }).map((_, i) => (
               <button key={i} onClick={() => onChange(i + 1)} className="p-1 transition-transform hover:scale-110" aria-label={`${i + 1} de ${max} estrelas`}>
-                <Star className={cn("h-12 w-12 transition-colors", (value || 0) > i ? "fill-primary text-primary" : "text-muted-foreground/30")} aria-hidden="true" />
+                <Star className={cn("h-8 w-8 sm:h-12 sm:w-12 transition-colors", (value || 0) > i ? "fill-primary text-primary" : "text-muted-foreground/30")} aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -675,10 +675,10 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     case "nps":
       return (
         <div>{Header}
-          <div className="grid grid-cols-11 gap-1.5">
+          <div className="grid grid-cols-11 gap-1 sm:gap-1.5">
             {Array.from({ length: 11 }).map((_, i) => (
               <button key={i} onClick={() => { onChange(i); setTimeout(() => onSubmit(i), 200); }}
-                className={cn("aspect-square rounded-lg border-2 font-medium transition-all",
+                className={cn("aspect-square rounded-md sm:rounded-lg border-2 text-xs sm:text-base font-medium transition-all",
                   value === i ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{i}</button>
             ))}
           </div>
@@ -695,7 +695,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
               const v = min + i;
               return (
                 <button key={v} onClick={() => { onChange(v); setTimeout(() => onSubmit(v), 200); }}
-                  className={cn("h-12 w-12 rounded-lg border-2 font-medium",
+                  className={cn("h-10 w-10 sm:h-12 sm:w-12 rounded-lg border-2 text-sm sm:text-base font-medium",
                     value === v ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{v}</button>
               );
             })}
@@ -707,7 +707,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
       return (
         <div>{Header}
           <Input type="date" value={value || ""} onChange={(e) => onChange(e.target.value)} onKeyDown={onKey}
-            className="text-xl h-14 max-w-xs" />
+            className="text-base sm:text-xl h-12 sm:h-14 max-w-xs" />
         </div>
       );
     case "file_upload":
@@ -775,7 +775,7 @@ const ThankYou = ({ form, score }: { form: any; score?: number }) => {
         <div className="h-16 w-16 rounded-full mx-auto mb-6 flex items-center justify-center" style={{ background: `hsl(${theme.primary})` }}>
           <Check className="h-8 w-8 text-white" />
         </div>
-        <h1 className="text-5xl mb-3 font-semibold" style={{ fontFamily: `"${theme.font.heading}", system-ui, sans-serif` }}>
+        <h1 className="text-3xl sm:text-4xl md:text-5xl mb-3 font-semibold break-words" style={{ fontFamily: `"${theme.font.heading}", system-ui, sans-serif` }}>
           {form.settings?.thankYouMessage || "Obrigado!"}
         </h1>
         <p className="opacity-70">Sua resposta foi registrada com sucesso.</p>
@@ -836,7 +836,7 @@ const TransitionBlock = ({ field, headingStyle, primary, onSubmit, alignClass }:
       <div className="inline-flex h-14 w-14 rounded-full items-center justify-center mb-6" style={{ background: `hsl(${primary} / 0.15)` }}>
         <Loader2 className="h-6 w-6 animate-spin" style={{ color: `hsl(${primary})` }} />
       </div>
-      <h2 className="text-4xl md:text-5xl mb-3 leading-tight font-semibold" style={headingStyle}>{field.label}</h2>
+      <h2 className="text-2xl sm:text-3xl md:text-5xl mb-3 leading-tight font-semibold break-words" style={headingStyle}>{field.label}</h2>
       {field.description && <p className="text-lg opacity-70">{field.description}</p>}
     </div>
   );
@@ -870,7 +870,7 @@ const VideoBlock = ({ field, headingStyle, alignClass }: any) => {
   const autoplay = !!v.autoplay;
   return (
     <div className={alignClass}>
-      {field.label && <h2 className="text-3xl md:text-4xl mb-4 leading-tight font-semibold" style={headingStyle}>{field.label}</h2>}
+      {field.label && <h2 className="text-2xl sm:text-3xl md:text-4xl mb-4 leading-tight font-semibold break-words" style={headingStyle}>{field.label}</h2>}
       {field.description && <p className="opacity-70 mb-4">{field.description}</p>}
       <div className="aspect-video rounded-2xl overflow-hidden bg-black/80 max-w-3xl mx-auto">
         {parsed.kind === "youtube" || parsed.kind === "vimeo" ? (
