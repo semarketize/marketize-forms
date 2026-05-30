@@ -525,9 +525,9 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   if (field.type === "thank_you") {
     return (
       <div className={alignClass}>
-        <Check className={cn("h-12 w-12 mb-4", align === "center" && "mx-auto", align === "right" && "ml-auto")} style={{ color: `hsl(${primary})` }} />
-        <h1 className="text-5xl mb-3 font-semibold" style={headingStyle}>{field.label}</h1>
-        {field.description && <p className="text-lg opacity-70">{field.description}</p>}
+        <Check className={cn("h-10 w-10 sm:h-12 sm:w-12 mb-4", align === "center" && "mx-auto", align === "right" && "ml-auto")} style={{ color: `hsl(${primary})` }} />
+        <h1 className="text-3xl sm:text-4xl md:text-5xl mb-3 font-semibold break-words" style={headingStyle}>{field.label}</h1>
+        {field.description && <p className="text-base sm:text-lg opacity-70">{field.description}</p>}
       </div>
     );
   }
