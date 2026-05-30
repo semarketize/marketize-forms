@@ -516,9 +516,9 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   }
   if (field.type === "section") {
     return (
-      <div className={cn("border-y border-current/10 py-12", alignClass)}>
+      <div className={cn("border-y border-current/10 py-8 sm:py-12", alignClass)}>
         <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Seção</p>
-        <h2 className="text-4xl font-semibold" style={headingStyle}>{field.label}</h2>
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold break-words" style={headingStyle}>{field.label}</h2>
       </div>
     );
   }
