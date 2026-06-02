@@ -49,10 +49,16 @@ export type LayoutMode = "centered" | "split-left" | "split-right" | "fullscreen
 export type ButtonStyle = "solid" | "outline" | "soft";
 export type ButtonRadius = "none" | "sm" | "md" | "lg" | "full";
 export type LogoPosition = "top-left" | "top-center" | "top-right";
+export type Scale = "xs" | "sm" | "md" | "lg" | "xl";
+export type BodyScale = "sm" | "md" | "lg";
+export type Align = "left" | "center" | "right";
+export type Density = "compact" | "comfortable" | "spacious";
+export type MaxWidth = "sm" | "md" | "lg" | "xl" | "full";
+export type VerticalAlign = "top" | "center";
 
 export interface Theme {
   preset?: string;
-  primary: string; // HSL "243 82% 62%"
+  primary: string;
   background: {
     type: "color" | "gradient" | "image";
     color?: string;
@@ -65,6 +71,11 @@ export interface Theme {
   layout: LayoutMode;
   logo?: { url: string; position: LogoPosition; size: number };
   branding: { hideMarketize: boolean };
+  // 🆕 Controles avançados de design
+  typography?: { headingScale: Scale; bodyScale: BodyScale; align: Align };
+  spacing?: { density: Density; maxWidth: MaxWidth };
+  verticalAlign?: VerticalAlign;
+  mobile?: { headingScale?: Scale; bodyScale?: BodyScale; density?: Density; align?: Align };
 }
 
 export const DEFAULT_THEME: Theme = {
@@ -75,6 +86,9 @@ export const DEFAULT_THEME: Theme = {
   button: { style: "solid", radius: "lg" },
   layout: "centered",
   branding: { hideMarketize: false },
+  typography: { headingScale: "md", bodyScale: "md", align: "left" },
+  spacing: { density: "comfortable", maxWidth: "md" },
+  verticalAlign: "center",
 };
 
 export function normalizeTheme(raw: any): Theme {
@@ -92,8 +106,60 @@ export function normalizeTheme(raw: any): Theme {
     layout: raw.layout || DEFAULT_THEME.layout,
     logo: raw.logo,
     branding: { ...DEFAULT_THEME.branding, ...(raw.branding || {}) },
+    typography: { ...DEFAULT_THEME.typography!, ...(raw.typography || {}) },
+    spacing: { ...DEFAULT_THEME.spacing!, ...(raw.spacing || {}) },
+    verticalAlign: raw.verticalAlign || DEFAULT_THEME.verticalAlign,
+    mobile: raw.mobile,
   };
 }
+
+// Mapeamentos de escala → classes Tailwind (mobile-first; usa breakpoint xs/sm)
+export const HEADING_SCALE_MAP: Record<Scale, string> = {
+  xs: "text-lg xs:text-xl sm:text-2xl md:text-3xl",
+  sm: "text-xl xs:text-2xl sm:text-3xl md:text-4xl",
+  md: "text-2xl xs:text-3xl sm:text-4xl md:text-5xl",
+  lg: "text-3xl xs:text-4xl sm:text-5xl md:text-6xl",
+  xl: "text-4xl xs:text-5xl sm:text-6xl md:text-7xl",
+};
+export const SUBHEADING_SCALE_MAP: Record<Scale, string> = {
+  xs: "text-base sm:text-lg md:text-xl",
+  sm: "text-lg sm:text-xl md:text-2xl",
+  md: "text-xl sm:text-2xl md:text-3xl",
+  lg: "text-2xl sm:text-3xl md:text-4xl",
+  xl: "text-3xl sm:text-4xl md:text-5xl",
+};
+export const BODY_SCALE_MAP: Record<BodyScale, string> = {
+  sm: "text-sm sm:text-base",
+  md: "text-base sm:text-lg",
+  lg: "text-lg sm:text-xl",
+};
+export const DENSITY_PAD_MAP: Record<Density, string> = {
+  compact: "px-3 xs:px-4 sm:px-6 py-4 sm:py-6",
+  comfortable: "px-4 xs:px-5 sm:px-6 py-6 sm:py-12",
+  spacious: "px-5 xs:px-6 sm:px-10 py-10 sm:py-16",
+};
+export const DENSITY_GAP_MAP: Record<Density, string> = {
+  compact: "mb-3 sm:mb-4",
+  comfortable: "mb-5 sm:mb-6",
+  spacious: "mb-7 sm:mb-10",
+};
+export const MAX_WIDTH_MAP: Record<MaxWidth, string> = {
+  sm: "max-w-md",
+  md: "max-w-2xl",
+  lg: "max-w-3xl",
+  xl: "max-w-5xl",
+  full: "max-w-full",
+};
+export const ALIGN_TEXT_MAP: Record<Align, string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
+export const ALIGN_JUSTIFY_MAP: Record<Align, string> = {
+  left: "justify-start",
+  center: "justify-center",
+  right: "justify-end",
+};
 
 export const RADIUS_MAP: Record<ButtonRadius, string> = {
   none: "0px",

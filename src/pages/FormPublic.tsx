@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, ArrowRight, ArrowDown, Check, Star, AlertCircle } from "lucide-react";
-import { FormField, computeScore, nextFieldIndex, normalizeTheme, Theme, RADIUS_MAP, NON_INPUT_FIELDS } from "@/lib/forms";
+import { FormField, computeScore, nextFieldIndex, normalizeTheme, Theme, RADIUS_MAP, NON_INPUT_FIELDS, HEADING_SCALE_MAP, SUBHEADING_SCALE_MAP, BODY_SCALE_MAP, DENSITY_PAD_MAP, DENSITY_GAP_MAP, MAX_WIDTH_MAP, ALIGN_TEXT_MAP, ALIGN_JUSTIFY_MAP, Align } from "@/lib/forms";
 import { FONTS } from "@/lib/themePresets";
 import { isValidCPF, isValidCNPJ, isValidCEP, isValidBirth } from "@/lib/masks";
 import {
@@ -354,8 +354,19 @@ const FormPublic = ({ embed = false }: Props) => {
   const fontSize = { sm: "14px", md: "16px", lg: "18px", xl: "20px" }[theme.text.size];
   const radius = RADIUS_MAP[theme.button.radius];
 
+  // 🆕 Resolve escalas considerando overrides mobile (via matchMedia simples)
+  const isSmall = typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches;
+  const tg = theme.typography || { headingScale: "md", bodyScale: "md", align: "left" };
+  const sp = theme.spacing || { density: "comfortable", maxWidth: "md" };
+  const mob = theme.mobile || {};
+  const headingScale = (isSmall && mob.headingScale) || tg.headingScale;
+  const bodyScale = (isSmall && mob.bodyScale) || tg.bodyScale;
+  const density = (isSmall && mob.density) || sp.density;
+  const themeAlign: Align = ((isSmall && mob.align) || tg.align) as Align;
+  const vAlign = theme.verticalAlign || "center";
+
   const buttonClass = cn(
-    "h-12 px-6 text-base font-medium inline-flex items-center justify-center gap-2 transition-all hover:opacity-90",
+    "min-h-11 h-12 px-6 text-base font-medium inline-flex items-center justify-center gap-2 transition-all hover:opacity-90 w-full sm:w-auto",
     theme.button.style === "outline" && "border-2 bg-transparent",
     theme.button.style === "soft" && "border-0",
   );
@@ -424,14 +435,20 @@ const FormPublic = ({ embed = false }: Props) => {
         </div>
       )}
 
-      <div className={cn("flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-12 relative z-10", theme.logo && "pt-16 sm:pt-20")}>
+      <div className={cn(
+        "flex-1 flex relative z-10",
+        DENSITY_PAD_MAP[density],
+        vAlign === "center" ? "items-center" : "items-start",
+        "justify-center",
+        theme.logo && "pt-16 sm:pt-20",
+      )}>
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
             {...getAnimationProps(form.settings?.animation || "slide")}
             className={cn(
               "w-full",
-              sideImage ? "max-w-5xl grid md:grid-cols-2 gap-6 md:gap-10 items-center" : "max-w-2xl",
+              sideImage ? "max-w-5xl grid md:grid-cols-2 gap-6 md:gap-10 items-center" : MAX_WIDTH_MAP[sp.maxWidth],
               fieldImage?.layout === "left" && "md:[&>*:first-child]:order-last",
             )}
           >
@@ -440,25 +457,37 @@ const FormPublic = ({ embed = false }: Props) => {
             )}
             <div className="min-w-0">
               {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full max-h-48 sm:max-h-56 object-cover mb-4 sm:mb-6" />}
-              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={safeIdx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
+              <FieldRenderer
+                field={{ ...current, __formId: form.id } as any}
+                value={answers[current.id]}
+                onChange={setAnswer}
+                onSubmit={next}
+                index={safeIdx}
+                total={fields.length}
+                headingFont={theme.font.heading}
+                primary={theme.primary}
+                themeAlign={themeAlign}
+                headingScale={headingScale}
+                bodyScale={bodyScale}
+                density={density}
+              />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               {(() => {
-                const align = (current as any).validation?.align
-                  ?? (NON_INPUT_FIELDS.includes(current.type) ? "center" : "left");
-                const justify = align === "center" ? "justify-center" : align === "right" ? "justify-end" : "justify-start";
+                const align = (current as any).validation?.align ?? themeAlign;
+                const justify = ALIGN_JUSTIFY_MAP[align as Align] || "justify-start";
                 const startLabel = form.settings?.startLabel || "Começar";
                 const nextLabel = form.settings?.nextLabel || "OK";
                 const submitLabel = form.settings?.submitLabel || "Enviar";
                 const buttonLabel = current.type === "welcome" ? startLabel : isLast ? submitLabel : nextLabel;
                 return (
-                  <div className={cn("mt-8 flex items-center gap-3", justify)}>
+                  <div className={cn("mt-8 flex flex-col sm:flex-row sm:items-center gap-3", justify)}>
                     <button onClick={() => next()} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : buttonLabel}>
                       {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando</span></> : (
                         <>{buttonLabel}<ArrowRight className="h-4 w-4" aria-hidden="true" /></>
                       )}
                     </button>
                     {current.type !== "welcome" && (
-                      <span className="text-xs opacity-60">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
+                      <span className="text-xs opacity-60 hidden sm:inline">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
                     )}
                   </div>
                 );
@@ -487,7 +516,7 @@ const FormPublic = ({ embed = false }: Props) => {
   );
 };
 
-const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, headingFont, primary }: any) => {
+const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, headingFont, primary, themeAlign, headingScale, bodyScale, density }: any) => {
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   useEffect(() => { inputRef.current?.focus(); }, [field.id]);
 
@@ -496,9 +525,15 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   };
 
   const align: "left" | "center" | "right" =
-    field.validation?.align ??
-    (NON_INPUT_FIELDS.includes(field.type) ? "center" : "left");
-  const alignClass = align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left";
+    field.validation?.align ?? themeAlign ?? (NON_INPUT_FIELDS.includes(field.type) ? "center" : "left");
+  const alignClass = ALIGN_TEXT_MAP[align as Align];
+
+  const hScale = headingScale || "md";
+  const bScale = bodyScale || "md";
+  const headingCls = HEADING_SCALE_MAP[hScale as keyof typeof HEADING_SCALE_MAP];
+  const subHeadingCls = SUBHEADING_SCALE_MAP[hScale as keyof typeof SUBHEADING_SCALE_MAP];
+  const bodyCls = BODY_SCALE_MAP[bScale as keyof typeof BODY_SCALE_MAP];
+  const gapCls = DENSITY_GAP_MAP[(density || "comfortable") as keyof typeof DENSITY_GAP_MAP];
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey && field.type !== "long_text") {
@@ -509,8 +544,8 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   if (field.type === "welcome") {
     return (
       <div className={alignClass}>
-        <h1 className="text-3xl sm:text-4xl md:text-6xl mb-3 sm:mb-4 leading-[1.15] font-semibold break-words hyphens-auto" style={headingStyle}>{field.label}</h1>
-        {field.description && <p className="text-base sm:text-lg opacity-70">{field.description}</p>}
+        <h1 className={cn(headingCls, "mb-3 sm:mb-4 leading-[1.15] font-semibold break-words hyphens-auto")} style={headingStyle}>{field.label}</h1>
+        {field.description && <p className={cn(bodyCls, "opacity-70")}>{field.description}</p>}
       </div>
     );
   }
@@ -518,7 +553,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     return (
       <div className={cn("border-y border-current/10 py-8 sm:py-12", alignClass)}>
         <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Seção</p>
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold break-words" style={headingStyle}>{field.label}</h2>
+        <h2 className={cn(subHeadingCls, "font-semibold break-words")} style={headingStyle}>{field.label}</h2>
       </div>
     );
   }
@@ -526,8 +561,8 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     return (
       <div className={alignClass}>
         <Check className={cn("h-10 w-10 sm:h-12 sm:w-12 mb-4", align === "center" && "mx-auto", align === "right" && "ml-auto")} style={{ color: `hsl(${primary})` }} />
-        <h1 className="text-3xl sm:text-4xl md:text-5xl mb-3 font-semibold break-words" style={headingStyle}>{field.label}</h1>
-        {field.description && <p className="text-base sm:text-lg opacity-70">{field.description}</p>}
+        <h1 className={cn(headingCls, "mb-3 font-semibold break-words")} style={headingStyle}>{field.label}</h1>
+        {field.description && <p className={cn(bodyCls, "opacity-70")}>{field.description}</p>}
       </div>
     );
   }
@@ -539,11 +574,11 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     const sizeClass = v.layout === "small" ? "max-w-sm" : v.layout === "medium" ? "max-w-lg" : "max-w-full";
     return (
       <div className={alignClass}>
-        {field.label && <h2 className="text-2xl sm:text-3xl mb-4 font-semibold break-words" style={headingStyle}>{field.label}</h2>}
+        {field.label && <h2 className={cn(subHeadingCls, "mb-4 font-semibold break-words")} style={headingStyle}>{field.label}</h2>}
         {v.url ? (
           <img src={v.url} alt={v.alt || ""} className={cn("rounded-2xl w-full h-auto object-cover mx-auto", sizeClass)} loading="lazy" />
         ) : <div className="rounded-2xl border-2 border-dashed border-current/20 p-12 text-sm opacity-60">Imagem não definida</div>}
-        {field.description && <p className="opacity-70 mt-4">{field.description}</p>}
+        {field.description && <p className={cn(bodyCls, "opacity-70 mt-4")}>{field.description}</p>}
       </div>
     );
   }
@@ -552,12 +587,13 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   }
 
   const Header = (
-    <div className={cn("mb-5 sm:mb-6", alignClass)}>
+    <div className={cn(gapCls, alignClass)}>
       <p className="text-xs sm:text-sm opacity-60 mb-2">Pergunta {index + 1}{total ? ` de ${total}` : ""} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
-      <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl leading-tight mb-2 font-semibold break-words hyphens-auto" style={headingStyle}>{field.label}</h2>
-      {field.description && <p className="text-sm sm:text-base opacity-70">{field.description}</p>}
+      <h2 className={cn(subHeadingCls, "leading-tight mb-2 font-semibold break-words hyphens-auto")} style={headingStyle}>{field.label}</h2>
+      {field.description && <p className={cn(bodyCls, "opacity-70")}>{field.description}</p>}
     </div>
   );
+
 
 
   switch (field.type) {

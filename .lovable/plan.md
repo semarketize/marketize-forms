@@ -1,24 +1,45 @@
-## Diagnóstico
+# Plano: Responsividade + Preview Multi-Device + Controles de Design
 
-A tela branca não é mais causada pelo iframe/CSP. Pelos prints, o erro real agora é React:
+## 1. Revisar mobile (tipografia, contraste, toque)
+Em `src/pages/FormPublic.tsx`:
+- Garantir alvos de toque ≥ 44px (botões de opção, NPS, escala, estrelas) com `min-h-11 min-w-11`.
+- Reduzir hierarquia tipográfica em telas pequenas (`xs`/`sm`): h1 `text-2xl sm:text-3xl md:text-5xl`, descrições `text-sm sm:text-base`.
+- Contraste: trocar `text-muted-foreground/50` por tokens semânticos com contraste AA.
+- Inputs com `text-base` no mobile (evita zoom iOS), padding `px-3 py-3`.
+- Adicionar breakpoint `xs` (custom 380px) no `tailwind.config.ts` para telas pequenas.
 
-- `Rendered more hooks than during the previous render`
-- origem: `FormPublic.tsx:113:52`
+## 2. Preview multi-device dentro do app
+Em `src/components/form-design/LivePreview.tsx`:
+- Adicionar toolbar com 3 botões: Desktop (100%), Tablet (768px), Mobile (390px).
+- O iframe é redimensionado e centralizado dentro do container com moldura tipo "device frame".
+- Botão "Abrir em nova aba" mantendo o tamanho escolhido.
 
-Isso acontece porque `FormPublic` chama `useMemo` depois de alguns `return` condicionais (`loading`, `!form`). Na primeira renderização alguns hooks não rodam; quando o formulário carrega, um hook extra passa a rodar e o React quebra a página inteira.
+## 3. Breakpoints & espaçamentos
+- `tailwind.config.ts`: adicionar `screens.xs: "380px"`.
+- Em `FormPublic.tsx`, revisar `px-4 xs:px-5 sm:px-6` e `gap` consistentes.
+- CTAs full-width no mobile (`w-full sm:w-auto`).
 
-## Plano de correção
+## 4. Novos controles de design
+Expandir `Theme` em `src/lib/forms.ts` com:
+- `typography`: `headingScale` (xs/sm/md/lg/xl), `bodyScale` (sm/md/lg), `align` ("left"|"center"|"right").
+- `spacing`: `density` ("compact"|"comfortable"|"spacious"), `maxWidth` ("sm"|"md"|"lg"|"xl"|"full").
+- `verticalAlign`: "top"|"center" (posição do bloco na viewport).
+- `mobile`: overrides opcionais `{ headingScale, bodyScale, density }`.
 
-1. **Corrigir a ordem dos hooks em `FormPublic.tsx`**
-   - Mover o cálculo de `closedReason` para antes de qualquer `return` condicional.
-   - Garantir que todos os hooks do componente principal sejam chamados sempre na mesma ordem.
+Em `src/components/form-design/DesignPanel.tsx`:
+- Nova aba/seção **Layout & Tipografia** com sliders/selects para essas opções.
+- Aba **Mobile** com overrides específicos.
 
-2. **Blindar o índice do campo atual**
-   - Evitar `fields[idx]` inválido quando progresso salvo no `localStorage` aponta para um índice que não existe mais.
-   - Ajustar/restaurar o índice para um valor seguro quando os campos carregarem ou mudarem.
+Em `FormPublic.tsx`:
+- Aplicar tokens do tema: classes derivadas dos campos novos (mapeamento de escalas → tailwind class strings).
+- Usar `verticalAlign` para `justify-start` vs `justify-center` no container.
+- Aplicar `maxWidth` ao wrapper de conteúdo.
 
-3. **Melhorar fallback de erro visual**
-   - Se o formulário carregar sem campo válido, mostrar uma mensagem amigável em vez de quebrar/ficar branco.
+## Detalhes técnicos
+- Helper `themeToClasses(theme, isMobile)` em `src/lib/forms.ts` retornando `{ container, heading, body, input, button }` com classes resolvidas.
+- `normalizeTheme` ganha defaults para os novos campos (retrocompatível).
+- LivePreview emite postMessage para atualizar tema sem recarregar (já recarrega via key, manter).
 
-4. **Validar o resultado**
-   - Conferir o console/runtime após a correção para garantir que o erro de hooks sumiu e que o formulário público volta a renderizar no preview e no link compartilhado.
+## Fora do escopo
+- Não mexer em lógica de submissão, scoring ou analytics.
+- Não alterar schema do banco (tema é JSON).
