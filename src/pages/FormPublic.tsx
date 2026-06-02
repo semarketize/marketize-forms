@@ -354,8 +354,19 @@ const FormPublic = ({ embed = false }: Props) => {
   const fontSize = { sm: "14px", md: "16px", lg: "18px", xl: "20px" }[theme.text.size];
   const radius = RADIUS_MAP[theme.button.radius];
 
+  // 🆕 Resolve escalas considerando overrides mobile (via matchMedia simples)
+  const isSmall = typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches;
+  const tg = theme.typography || { headingScale: "md", bodyScale: "md", align: "left" };
+  const sp = theme.spacing || { density: "comfortable", maxWidth: "md" };
+  const mob = theme.mobile || {};
+  const headingScale = (isSmall && mob.headingScale) || tg.headingScale;
+  const bodyScale = (isSmall && mob.bodyScale) || tg.bodyScale;
+  const density = (isSmall && mob.density) || sp.density;
+  const themeAlign: Align = ((isSmall && mob.align) || tg.align) as Align;
+  const vAlign = theme.verticalAlign || "center";
+
   const buttonClass = cn(
-    "h-12 px-6 text-base font-medium inline-flex items-center justify-center gap-2 transition-all hover:opacity-90",
+    "min-h-11 h-12 px-6 text-base font-medium inline-flex items-center justify-center gap-2 transition-all hover:opacity-90 w-full sm:w-auto",
     theme.button.style === "outline" && "border-2 bg-transparent",
     theme.button.style === "soft" && "border-0",
   );
