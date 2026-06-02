@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, ArrowRight, ArrowDown, Check, Star, AlertCircle } from "lucide-react";
-import { FormField, computeScore, nextFieldIndex, normalizeTheme, Theme, RADIUS_MAP, NON_INPUT_FIELDS } from "@/lib/forms";
+import { FormField, computeScore, nextFieldIndex, normalizeTheme, Theme, RADIUS_MAP, NON_INPUT_FIELDS, HEADING_SCALE_MAP, SUBHEADING_SCALE_MAP, BODY_SCALE_MAP, DENSITY_PAD_MAP, DENSITY_GAP_MAP, MAX_WIDTH_MAP, ALIGN_TEXT_MAP, ALIGN_JUSTIFY_MAP, Align } from "@/lib/forms";
 import { FONTS } from "@/lib/themePresets";
 import { isValidCPF, isValidCNPJ, isValidCEP, isValidBirth } from "@/lib/masks";
 import {
