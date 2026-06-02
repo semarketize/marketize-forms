@@ -14,7 +14,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ColorPicker } from "./ColorPicker";
 import { ImageUploader } from "./ImageUploader";
-import { Sparkles, Type as TypeIcon, Palette, Image as ImageIcon, Layout, MousePointerClick, Eye, Wand2 } from "lucide-react";
+import { Sparkles, Type as TypeIcon, Palette, Image as ImageIcon, Layout, MousePointerClick, Eye, Wand2, Move, Smartphone, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Props {
