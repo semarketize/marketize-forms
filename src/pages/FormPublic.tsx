@@ -516,7 +516,7 @@ const FormPublic = ({ embed = false }: Props) => {
   );
 };
 
-const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, headingFont, primary }: any) => {
+const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, headingFont, primary, themeAlign, headingScale, bodyScale, density }: any) => {
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   useEffect(() => { inputRef.current?.focus(); }, [field.id]);
 
@@ -525,9 +525,15 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   };
 
   const align: "left" | "center" | "right" =
-    field.validation?.align ??
-    (NON_INPUT_FIELDS.includes(field.type) ? "center" : "left");
-  const alignClass = align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left";
+    field.validation?.align ?? themeAlign ?? (NON_INPUT_FIELDS.includes(field.type) ? "center" : "left");
+  const alignClass = ALIGN_TEXT_MAP[align as Align];
+
+  const hScale = headingScale || "md";
+  const bScale = bodyScale || "md";
+  const headingCls = HEADING_SCALE_MAP[hScale as keyof typeof HEADING_SCALE_MAP];
+  const subHeadingCls = SUBHEADING_SCALE_MAP[hScale as keyof typeof SUBHEADING_SCALE_MAP];
+  const bodyCls = BODY_SCALE_MAP[bScale as keyof typeof BODY_SCALE_MAP];
+  const gapCls = DENSITY_GAP_MAP[(density || "comfortable") as keyof typeof DENSITY_GAP_MAP];
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey && field.type !== "long_text") {
@@ -538,8 +544,8 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   if (field.type === "welcome") {
     return (
       <div className={alignClass}>
-        <h1 className="text-3xl sm:text-4xl md:text-6xl mb-3 sm:mb-4 leading-[1.15] font-semibold break-words hyphens-auto" style={headingStyle}>{field.label}</h1>
-        {field.description && <p className="text-base sm:text-lg opacity-70">{field.description}</p>}
+        <h1 className={cn(headingCls, "mb-3 sm:mb-4 leading-[1.15] font-semibold break-words hyphens-auto")} style={headingStyle}>{field.label}</h1>
+        {field.description && <p className={cn(bodyCls, "opacity-70")}>{field.description}</p>}
       </div>
     );
   }
@@ -547,7 +553,7 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     return (
       <div className={cn("border-y border-current/10 py-8 sm:py-12", alignClass)}>
         <p className="text-xs uppercase tracking-widest opacity-60 mb-2">Seção</p>
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold break-words" style={headingStyle}>{field.label}</h2>
+        <h2 className={cn(subHeadingCls, "font-semibold break-words")} style={headingStyle}>{field.label}</h2>
       </div>
     );
   }
@@ -555,8 +561,8 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     return (
       <div className={alignClass}>
         <Check className={cn("h-10 w-10 sm:h-12 sm:w-12 mb-4", align === "center" && "mx-auto", align === "right" && "ml-auto")} style={{ color: `hsl(${primary})` }} />
-        <h1 className="text-3xl sm:text-4xl md:text-5xl mb-3 font-semibold break-words" style={headingStyle}>{field.label}</h1>
-        {field.description && <p className="text-base sm:text-lg opacity-70">{field.description}</p>}
+        <h1 className={cn(headingCls, "mb-3 font-semibold break-words")} style={headingStyle}>{field.label}</h1>
+        {field.description && <p className={cn(bodyCls, "opacity-70")}>{field.description}</p>}
       </div>
     );
   }
@@ -568,11 +574,11 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
     const sizeClass = v.layout === "small" ? "max-w-sm" : v.layout === "medium" ? "max-w-lg" : "max-w-full";
     return (
       <div className={alignClass}>
-        {field.label && <h2 className="text-2xl sm:text-3xl mb-4 font-semibold break-words" style={headingStyle}>{field.label}</h2>}
+        {field.label && <h2 className={cn(subHeadingCls, "mb-4 font-semibold break-words")} style={headingStyle}>{field.label}</h2>}
         {v.url ? (
           <img src={v.url} alt={v.alt || ""} className={cn("rounded-2xl w-full h-auto object-cover mx-auto", sizeClass)} loading="lazy" />
         ) : <div className="rounded-2xl border-2 border-dashed border-current/20 p-12 text-sm opacity-60">Imagem não definida</div>}
-        {field.description && <p className="opacity-70 mt-4">{field.description}</p>}
+        {field.description && <p className={cn(bodyCls, "opacity-70 mt-4")}>{field.description}</p>}
       </div>
     );
   }
@@ -581,12 +587,13 @@ const FieldRenderer = ({ field, value, onChange, onSubmit, index, total, heading
   }
 
   const Header = (
-    <div className={cn("mb-5 sm:mb-6", alignClass)}>
+    <div className={cn(gapCls, alignClass)}>
       <p className="text-xs sm:text-sm opacity-60 mb-2">Pergunta {index + 1}{total ? ` de ${total}` : ""} {field.required && <span style={{ color: "#ef4444" }}>*</span>}</p>
-      <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl leading-tight mb-2 font-semibold break-words hyphens-auto" style={headingStyle}>{field.label}</h2>
-      {field.description && <p className="text-sm sm:text-base opacity-70">{field.description}</p>}
+      <h2 className={cn(subHeadingCls, "leading-tight mb-2 font-semibold break-words hyphens-auto")} style={headingStyle}>{field.label}</h2>
+      {field.description && <p className={cn(bodyCls, "opacity-70")}>{field.description}</p>}
     </div>
   );
+
 
 
   switch (field.type) {
