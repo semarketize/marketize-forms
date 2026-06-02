@@ -435,14 +435,20 @@ const FormPublic = ({ embed = false }: Props) => {
         </div>
       )}
 
-      <div className={cn("flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-12 relative z-10", theme.logo && "pt-16 sm:pt-20")}>
+      <div className={cn(
+        "flex-1 flex relative z-10",
+        DENSITY_PAD_MAP[density],
+        vAlign === "center" ? "items-center" : "items-start",
+        "justify-center",
+        theme.logo && "pt-16 sm:pt-20",
+      )}>
         <AnimatePresence mode="wait">
           <motion.div
             key={current.id}
             {...getAnimationProps(form.settings?.animation || "slide")}
             className={cn(
               "w-full",
-              sideImage ? "max-w-5xl grid md:grid-cols-2 gap-6 md:gap-10 items-center" : "max-w-2xl",
+              sideImage ? "max-w-5xl grid md:grid-cols-2 gap-6 md:gap-10 items-center" : MAX_WIDTH_MAP[sp.maxWidth],
               fieldImage?.layout === "left" && "md:[&>*:first-child]:order-last",
             )}
           >
@@ -451,25 +457,37 @@ const FormPublic = ({ embed = false }: Props) => {
             )}
             <div className="min-w-0">
               {topImage && <img src={fieldImage.url} alt="" className="rounded-2xl w-full max-h-48 sm:max-h-56 object-cover mb-4 sm:mb-6" />}
-              <FieldRenderer field={{ ...current, __formId: form.id } as any} value={answers[current.id]} onChange={setAnswer} onSubmit={next} index={safeIdx} total={fields.length} headingFont={theme.font.heading} primary={theme.primary} />
+              <FieldRenderer
+                field={{ ...current, __formId: form.id } as any}
+                value={answers[current.id]}
+                onChange={setAnswer}
+                onSubmit={next}
+                index={safeIdx}
+                total={fields.length}
+                headingFont={theme.font.heading}
+                primary={theme.primary}
+                themeAlign={themeAlign}
+                headingScale={headingScale}
+                bodyScale={bodyScale}
+                density={density}
+              />
               {error && <p className="text-sm mt-3 flex items-center gap-1.5" style={{ color: "#ef4444" }}><AlertCircle className="h-4 w-4" />{error}</p>}
               {(() => {
-                const align = (current as any).validation?.align
-                  ?? (NON_INPUT_FIELDS.includes(current.type) ? "center" : "left");
-                const justify = align === "center" ? "justify-center" : align === "right" ? "justify-end" : "justify-start";
+                const align = (current as any).validation?.align ?? themeAlign;
+                const justify = ALIGN_JUSTIFY_MAP[align as Align] || "justify-start";
                 const startLabel = form.settings?.startLabel || "Começar";
                 const nextLabel = form.settings?.nextLabel || "OK";
                 const submitLabel = form.settings?.submitLabel || "Enviar";
                 const buttonLabel = current.type === "welcome" ? startLabel : isLast ? submitLabel : nextLabel;
                 return (
-                  <div className={cn("mt-8 flex items-center gap-3", justify)}>
+                  <div className={cn("mt-8 flex flex-col sm:flex-row sm:items-center gap-3", justify)}>
                     <button onClick={() => next()} disabled={submitting} className={buttonClass} style={buttonStyle} aria-label={submitting ? "Enviando" : buttonLabel}>
                       {submitting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /><span className="sr-only">Enviando</span></> : (
                         <>{buttonLabel}<ArrowRight className="h-4 w-4" aria-hidden="true" /></>
                       )}
                     </button>
                     {current.type !== "welcome" && (
-                      <span className="text-xs opacity-60">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
+                      <span className="text-xs opacity-60 hidden sm:inline">pressione <kbd className="px-1.5 py-0.5 rounded border border-current/20 text-[10px]">Enter ↵</kbd></span>
                     )}
                   </div>
                 );
