@@ -50,6 +50,24 @@ function clientIp(req: Request): string {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
+    // 🔒 Auth gate: exige Bearer JWT válido (anon ou usuário autenticado).
+    // Bloqueia chamadas diretas sem o token Supabase do projeto.
+    const authHeader = req.headers.get("Authorization") || "";
+    if (!authHeader.toLowerCase().startsWith("bearer ")) {
+      return json({ error: "unauthorized" }, 401);
+    }
+    const token = authHeader.slice(7).trim();
+    if (!token) return json({ error: "unauthorized" }, 401);
+
+    const authClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+    );
+    const { data: claimsData, error: claimsErr } = await authClient.auth.getClaims(token);
+    if (claimsErr || !claimsData?.claims) {
+      return json({ error: "unauthorized" }, 401);
+    }
+
     const body = await req.json().catch(() => ({}));
     const submission_id = typeof body?.submission_id === "string" ? body.submission_id : null;
     // 🔒 Validação estrita de input (Lei 2 — schema restrito)
