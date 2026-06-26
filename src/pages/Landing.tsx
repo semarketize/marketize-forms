@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
-import { ArrowRight, Sparkles, Layers, Users, Zap, BarChart3, Check } from "lucide-react";
+import { ArrowRight, Sparkles, Layers, Users, Zap, BarChart3, Kanban, MessageCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const Landing = () => {
