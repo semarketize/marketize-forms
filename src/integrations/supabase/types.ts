@@ -14,6 +14,143 @@ export type Database = {
   }
   public: {
     Tables: {
+      companies: {
+        Row: {
+          city: string | null
+          country: string | null
+          created_at: string
+          custom_fields: Json | null
+          domain: string | null
+          id: string
+          industry: string | null
+          name: string
+          notes: string | null
+          owner_id: string
+          phone: string | null
+          size: string | null
+          state: string | null
+          tags: string[] | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          custom_fields?: Json | null
+          domain?: string | null
+          id?: string
+          industry?: string | null
+          name: string
+          notes?: string | null
+          owner_id: string
+          phone?: string | null
+          size?: string | null
+          state?: string | null
+          tags?: string[] | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          custom_fields?: Json | null
+          domain?: string | null
+          id?: string
+          industry?: string | null
+          name?: string
+          notes?: string | null
+          owner_id?: string
+          phone?: string | null
+          size?: string | null
+          state?: string | null
+          tags?: string[] | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
+      contacts: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          custom_fields: Json | null
+          email: string | null
+          first_name: string | null
+          first_touch: Json | null
+          full_name: string | null
+          id: string
+          job_title: string | null
+          last_activity_at: string | null
+          last_name: string | null
+          last_touch: Json | null
+          lifecycle_stage: string | null
+          owner_id: string
+          owner_user_id: string | null
+          phone: string | null
+          source: string | null
+          tags: string[] | null
+          updated_at: string
+          utm: Json | null
+          whatsapp: string | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          custom_fields?: Json | null
+          email?: string | null
+          first_name?: string | null
+          first_touch?: Json | null
+          full_name?: string | null
+          id?: string
+          job_title?: string | null
+          last_activity_at?: string | null
+          last_name?: string | null
+          last_touch?: Json | null
+          lifecycle_stage?: string | null
+          owner_id: string
+          owner_user_id?: string | null
+          phone?: string | null
+          source?: string | null
+          tags?: string[] | null
+          updated_at?: string
+          utm?: Json | null
+          whatsapp?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          custom_fields?: Json | null
+          email?: string | null
+          first_name?: string | null
+          first_touch?: Json | null
+          full_name?: string | null
+          id?: string
+          job_title?: string | null
+          last_activity_at?: string | null
+          last_name?: string | null
+          last_touch?: Json | null
+          lifecycle_stage?: string | null
+          owner_id?: string
+          owner_user_id?: string | null
+          phone?: string | null
+          source?: string | null
+          tags?: string[] | null
+          updated_at?: string
+          utm?: Json | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contacts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       external_api_keys: {
         Row: {
           created_at: string
@@ -262,6 +399,8 @@ export type Database = {
       }
       leads: {
         Row: {
+          company_id: string | null
+          contact_id: string | null
           created_at: string
           email: string | null
           form_id: string | null
@@ -271,12 +410,16 @@ export type Database = {
           owner_id: string
           phone: string | null
           score: number
+          source: string | null
           stage: Database["public"]["Enums"]["lead_stage"]
           submission_id: string | null
           tags: string[]
           updated_at: string
+          utm: Json | null
         }
         Insert: {
+          company_id?: string | null
+          contact_id?: string | null
           created_at?: string
           email?: string | null
           form_id?: string | null
@@ -286,12 +429,16 @@ export type Database = {
           owner_id: string
           phone?: string | null
           score?: number
+          source?: string | null
           stage?: Database["public"]["Enums"]["lead_stage"]
           submission_id?: string | null
           tags?: string[]
           updated_at?: string
+          utm?: Json | null
         }
         Update: {
+          company_id?: string | null
+          contact_id?: string | null
           created_at?: string
           email?: string | null
           form_id?: string | null
@@ -301,12 +448,28 @@ export type Database = {
           owner_id?: string
           phone?: string | null
           score?: number
+          source?: string | null
           stage?: Database["public"]["Enums"]["lead_stage"]
           submission_id?: string | null
           tags?: string[]
           updated_at?: string
+          utm?: Json | null
         }
         Relationships: [
+          {
+            foreignKeyName: "leads_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "leads_form_id_fkey"
             columns: ["form_id"]

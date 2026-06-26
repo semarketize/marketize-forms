@@ -9,7 +9,7 @@ export const Logo = ({ className, showWordmark = true }: { className?: string; s
       </div>
       {showWordmark && (
         <span className="text-base font-semibold tracking-tight">
-          Marketize <span className="text-muted-foreground font-normal">Forms</span>
+          Marketize <span className="text-muted-foreground font-normal">CRM</span>
         </span>
       )}
     </div>

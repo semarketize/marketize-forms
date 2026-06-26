@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
-import { ArrowRight, Sparkles, Layers, Users, Zap, BarChart3, Check } from "lucide-react";
+import { ArrowRight, Sparkles, Layers, Users, Zap, BarChart3, Kanban, MessageCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const Landing = () => {
@@ -11,11 +11,11 @@ const Landing = () => {
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>Marketize Forms — Formulários conversacionais com CRM integrado</title>
-        <meta name="description" content="Crie formulários conversacionais bonitos e capture leads qualificados, com CRM integrado e pontuação automática. Parte do ecossistema Marketize." />
+        <title>Marketize CRM — CRM completo com formulários, WhatsApp e automações</title>
+        <meta name="description" content="CRM completo: capte leads com formulários, gerencie pipeline kanban, atenda no WhatsApp Cloud API e automatize com IA. Tudo em uma única plataforma." />
         <link rel="canonical" href="https://marketize-forms.lovable.app/" />
-        <meta property="og:title" content="Marketize Forms — Formulários conversacionais com CRM integrado" />
-        <meta property="og:description" content="Formulários conversacionais bonitos e CRM integrado para capturar leads qualificados." />
+        <meta property="og:title" content="Marketize CRM — CRM completo com formulários, WhatsApp e automações" />
+        <meta property="og:description" content="CRM completo: formulários, pipeline kanban, WhatsApp Cloud API, chatbot e automações em uma plataforma só." />
         <meta property="og:url" content="https://marketize-forms.lovable.app/" />
       </Helmet>
       {/* Nav */}
@@ -44,14 +44,14 @@ const Landing = () => {
         <div className="container py-24 md:py-32 text-center max-w-4xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-soft text-primary text-xs font-medium mb-6 animate-fade-in">
             <Sparkles className="h-3 w-3" />
-            Parte do ecossistema Marketize
+            O CRM do ecossistema Marketize
           </div>
           <h1 className="font-display text-5xl md:text-7xl leading-[1.05] mb-6 animate-slide-up">
-            Formulários que <span className="gradient-text">conversam</span>.<br />
-            Leads que <span className="gradient-text">convertem</span>.
+            Capte, qualifique e <span className="gradient-text">venda</span>.<br />
+            Tudo em um <span className="gradient-text">só lugar</span>.
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 animate-slide-up" style={{ animationDelay: "100ms" }}>
-            Crie formulários conversacionais bonitos e capture leads qualificados — tudo em uma plataforma só, com CRM integrado e pontuação automática.
+            Marketize CRM une formulários inteligentes, pipeline kanban, WhatsApp Cloud API e automações com IA. Da primeira interação ao fechamento, sem trocar de ferramenta.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 animate-slide-up" style={{ animationDelay: "200ms" }}>
             <Button asChild size="lg" className="h-12 px-6 text-base shadow-glow">
@@ -68,17 +68,17 @@ const Landing = () => {
       {/* Features */}
       <section id="features" className="container py-24">
         <div className="text-center max-w-2xl mx-auto mb-16">
-          <h2 className="font-display text-4xl md:text-5xl mb-4">Tudo que você precisa para captar e qualificar</h2>
-          <p className="text-muted-foreground text-lg">Construtor visual, CRM integrado, lead scoring e webhooks. Sem precisar amarrar 5 ferramentas.</p>
+          <h2 className="font-display text-4xl md:text-5xl mb-4">Um CRM que faz o ciclo completo</h2>
+          <p className="text-muted-foreground text-lg">Captação, qualificação, atendimento e fechamento. Sem precisar amarrar HubSpot + Typeform + ZapChat.</p>
         </div>
         <div className="grid md:grid-cols-3 gap-6">
           {[
-            { icon: Layers, title: "Construtor visual", desc: "Arraste, solte e configure lógica condicional. 17 tipos de campo prontos." },
-            { icon: Users, title: "CRM integrado", desc: "Lista, kanban e detalhes de cada lead. Tags, anotações e histórico completo." },
-            { icon: Sparkles, title: "Lead scoring", desc: "Pontue cada resposta e priorize automaticamente os leads mais quentes." },
-            { icon: Zap, title: "Webhooks & embed", desc: "Conecte com seu site via iframe ou envie respostas para qualquer sistema." },
-            { icon: BarChart3, title: "Exportação CSV", desc: "Leve seus leads filtrados para qualquer ferramenta de marketing." },
-            { icon: Check, title: "Experiência Typeform", desc: "Uma pergunta por vez, animado e mobile-first. Conversão acima da média." },
+            { icon: Layers, title: "Formulários inteligentes", desc: "Construtor visual e geração por IA. 17 tipos de campo, lógica condicional e score." },
+            { icon: Users, title: "Contatos & Empresas", desc: "Base 360º de quem entra: pessoa, empresa, tags, custom fields, histórico e UTMs." },
+            { icon: Kanban, title: "Pipeline Kanban", desc: "Estágios customizáveis, drag-and-drop, forecast e motivos de perda. Em breve." },
+            { icon: MessageCircle, title: "WhatsApp Cloud API", desc: "Conecte seu número Meta oficial, atenda no inbox e dispare templates. Em breve." },
+            { icon: Zap, title: "Chatbot fluxo + IA", desc: "Monte fluxos visuais com fallback para IA treinada na sua base de conhecimento." },
+            { icon: BarChart3, title: "Analytics & resumos IA", desc: "Funil, conversão, ROI por UTM e resumos executivos gerados automaticamente." },
           ].map((f) => (
             <div key={f.title} className="p-6 rounded-2xl bg-card border border-border/60 shadow-elev-sm hover:shadow-elev-md transition-shadow">
               <div className="h-10 w-10 rounded-xl bg-primary-soft flex items-center justify-center mb-4">
